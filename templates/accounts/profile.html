@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Your Profile</h1>
+
+<p><strong>Employee Number:</strong> {{ profile.employee_id }}</p>
+<p><strong>Role:</strong> {{ profile.get_role_display }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save Profile</button>
+</form>
+{% endblock %}

@@ -3,5 +3,9 @@
 {% block content %}
 <h1>Dashboard</h1>
 <p>Welcome, {{ user.username }}.</p>
-<p>This is where availability, request-off, and scheduling tools will go later.</p>
+
+<p><a href="{% url 'profile' %}">Edit Your Profile</a></p>
+<p><a href="{% url 'availability' %}">Set Weekly Availability</a></p>
+
+<p>This is where request-off and scheduling tools will go later.</p>
 {% endblock %}

@@ -15,6 +15,7 @@
         <a href="{% url 'dashboard' %}">Dashboard</a>
         <a href="{% url 'profile' %}">Profile</a>
         <a href="{% url 'availability' %}">Availability</a>
+        <p><a href="{% url 'request_off' %}">Request Off</a></p>
 
         <form action="{% url 'logout' %}" method="post" style="display:inline;">
             {% csrf_token %}

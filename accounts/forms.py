@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from .models import Availability, EmployeeProfile
+from .models import Availability, EmployeeProfile, TimeOffRequest
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -24,4 +24,14 @@ class AvailabilityForm(forms.ModelForm):
         widgets = {
             'start_time': forms.TimeInput(attrs={'type': 'time'}),
             'end_time': forms.TimeInput(attrs={'type': 'time'}),
+        }
+
+#Request off form
+class TimeOffRequestForm(forms.ModelForm):
+    class Meta:
+        model = TimeOffRequest
+        fields = ['date_requested', 'reason']
+        widgets = {
+            'date_requested': forms.DateInput(attrs={'type': 'date'}),
+            'reason': forms.Textarea(attrs={'rows': 4}),
         }

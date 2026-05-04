@@ -46,3 +46,20 @@ class Availability(models.Model):
 
     def __str__(self):
         return f"{self.employee.user.username} - {self.day}"
+    
+#request off model. holds all information for a request off submission
+class TimeOffRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('denied', 'Denied'),
+    ]
+
+    employee = models.ForeignKey(EmployeeProfile, on_delete=models.CASCADE)
+    date_requested = models.DateField()
+    reason = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.employee.user.username} - {self.date_requested} - {self.status}"

@@ -1,8 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from .forms import CustomUserCreationForm, AvailabilityForm, EmployeeProfileForm
-from .models import EmployeeProfile , Availability
+from .forms import CustomUserCreationForm, AvailabilityForm, EmployeeProfileForm, TimeOffRequestForm
+from .models import EmployeeProfile , Availability, TimeOffRequest
 # Create your views here.
 
 
@@ -83,4 +83,33 @@ def availability_view(request):
 
     return render(request, 'accounts/availability.html', {
         'forms': forms,
+    })
+
+#view for the request off page
+@login_required
+def request_off_view(request):
+    profile, created = EmployeeProfile.objects.get_or_create(
+        user=request.user,
+        defaults={
+            'employee_id': request.user.username,
+            'role': 'employee',
+        }
+    )
+
+    if request.method == 'POST':
+        form = TimeOffRequestForm(request.POST)
+        if form.is_valid():
+            request_off = form.save(commit=False)
+            request_off.employee = profile
+            request_off.status = 'pending'
+            request_off.save()
+            return redirect('request_off')
+    else:
+        form = TimeOffRequestForm()
+
+    requests = TimeOffRequest.objects.filter(employee=profile).order_by('-submitted_at')
+
+    return render(request, 'accounts/request_off.html', {
+        'form': form,
+        'requests': requests,
     })

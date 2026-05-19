@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Manage Request-Off Forms</h1>
+
+{% if requests %}
+<table border="1" cellpadding="8">
+    <tr>
+        <th>Employee</th>
+        <th>Date Requested</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Submitted</th>
+        <th>Actions</th>
+    </tr>
+
+    {% for request in requests %}
+    <tr>
+        <td>{{ request.employee.user.username }}</td>
+        <td>{{ request.date_requested }}</td>
+        <td>{{ request.reason }}</td>
+        <td>{{ request.get_status_display }}</td>
+        <td>{{ request.submitted_at }}</td>
+        <td>
+            {% if request.status == 'pending' %}
+            <a href="{% url 'approve_request' request.id %}">Approve</a>
+            |
+            <a href="{% url 'deny_request' request.id %}">Deny</a>
+            {% else %}
+            No action needed
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No request-off forms have been submitted yet.</p>
+{% endif %}
+
+{% endblock %}

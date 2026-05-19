@@ -35,3 +35,26 @@ class TimeOffRequestForm(forms.ModelForm):
             'date_requested': forms.DateInput(attrs={'type': 'date'}),
             'reason': forms.Textarea(attrs={'rows': 4}),
         }
+
+#Admin form to create new employee accounts
+class EmployeeCreateForm(forms.Form):
+    employee_id = forms.CharField(max_length=20, label="Employee Number")
+    first_name = forms.CharField(max_length=50, required=False)
+    last_name = forms.CharField(max_length=50, required=False)
+    temporary_password = forms.CharField(widget=forms.PasswordInput)
+    role = forms.ChoiceField(choices=EmployeeProfile.ROLE_CHOICES)
+
+
+class EmployeeEditForm(forms.ModelForm):
+    is_active = forms.BooleanField(required=False, label="Active Account")
+
+    class Meta:
+        model = EmployeeProfile
+        fields = ['role', 'phone_number', 'preferred_name']
+
+    def __init__(self, *args, **kwargs):
+        self.user_instance = kwargs.pop('user_instance', None)
+        super().__init__(*args, **kwargs)
+
+        if self.user_instance:
+            self.fields['is_active'].initial = self.user_instance.is_active

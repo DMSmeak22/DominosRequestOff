@@ -7,6 +7,15 @@
 <p><a href="{% url 'profile' %}">Edit Your Profile</a></p>
 <p><a href="{% url 'availability' %}">Set Weekly Availability</a></p>
 <p><a href="{% url 'request_off' %}">Request Off</a></p>
+<p><a href="{% url 'schedule' %}">View Schedule</a></p>
 
 <p>This is where request-off and scheduling tools will go later.</p>
+
+{% if is_manager %}
+<h2>Manager Tools</h2>
+<p><a href="{% url 'manage_requests' %}">Manage Request-Off Forms</a></p>
+<p><a href="{% url 'availability_overview' %}">View Employee Availability</a></p>
+<p><a href="{% url 'employee_management' %}">Employee Management</a></p>
+{% endif %}
+
 {% endblock %}

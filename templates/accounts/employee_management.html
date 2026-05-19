@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h1>Employee Management</h1>
+
+<p><a href="{% url 'create_employee' %}">Create New Employee Account</a></p>
+
+{% if employees %}
+<table border="1" cellpadding="8">
+    <tr>
+        <th>Employee Number</th>
+        <th>Name</th>
+        <th>Role</th>
+        <th>Active</th>
+        <th>Actions</th>
+    </tr>
+
+    {% for employee in employees %}
+    <tr>
+        <td>{{ employee.employee_id }}</td>
+        <td>{{ employee.user.first_name }} {{ employee.user.last_name }}</td>
+        <td>{{ employee.get_role_display }}</td>
+        <td>{{ employee.user.is_active }}</td>
+        <td>
+            <a href="{% url 'edit_employee' employee.id %}">Edit</a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No employees found.</p>
+{% endif %}
+
+{% endblock %}

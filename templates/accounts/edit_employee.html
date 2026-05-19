@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h1>Edit Employee</h1>
+
+<p><strong>Employee Number:</strong> {{ profile.employee_id }}</p>
+<p><strong>Username:</strong> {{ profile.user.username }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save Changes</button>
+</form>
+
+<p><a href="{% url 'employee_management' %}">Back to Employee Management</a></p>
+
+{% endblock %}

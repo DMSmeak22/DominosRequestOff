@@ -1,11 +1,36 @@
-{% extends 'base.html' %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="brand-block">
+                <h1 class="brand-title">Domino's Scheduler</h1>
+                <p class="brand-subtitle">Employee sign-in</p>
+            </div>
+            <nav class="site-nav">
+                <a class="secondary" href="{% url 'home' %}">Home</a>
+            </nav>
+        </div>
+    </header>
 
-{% block content %}
-<h1>Login</h1>
-
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Login</button>
-</form>
-{% endblock %}
+    <main class="page-shell">
+        <section class="panel" style="max-width: 640px; margin: 0 auto;">
+            <p class="eyebrow">Login</p>
+            <h2>Sign in with your employee number</h2>
+            <p class="lead">New accounts are created by a manager. If you cannot log in yet, ask an assistant manager or general manager to add your account.</p>
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="button">Login</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

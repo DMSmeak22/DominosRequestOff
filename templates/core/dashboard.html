@@ -1,21 +1,147 @@
-{% extends 'base.html' %}
+{% load clock %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="brand-block">
+                <h1 class="brand-title">Domino's Scheduler</h1>
+                <p class="brand-subtitle">{{ profile.get_role_display }}</p>
+            </div>
+            <nav class="site-nav">
+                <a class="secondary" href="{% url 'home' %}">Home</a>
+                <a class="secondary" href="{% url 'profile' %}">Profile</a>
+                <a class="secondary" href="{% url 'availability:edit' %}">Availability</a>
+                <a class="secondary" href="{% url 'timeoff:list' %}">Request Off</a>
+                <a class="secondary" href="{% url 'scheduling:employee' %}">Schedule</a>
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="secondary">Logout</button>
+                </form>
+            </nav>
+        </div>
+    </header>
 
-{% block content %}
-<h1>Dashboard</h1>
-<p>Welcome, {{ user.username }}.</p>
+    <main class="page-shell">
+        {% if messages %}
+            <section class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </section>
+        {% endif %}
 
-<p><a href="{% url 'profile' %}">Edit Your Profile</a></p>
-<p><a href="{% url 'availability' %}">Set Weekly Availability</a></p>
-<p><a href="{% url 'request_off' %}">Request Off</a></p>
-<p><a href="{% url 'schedule' %}">View Schedule</a></p>
+        <section class="hero">
+            <article class="panel">
+                <p class="eyebrow">Welcome</p>
+                <h2>{{ profile.display_name }}</h2>
+                <p class="lead">Keep your profile and availability current so request reviews and shift planning stay accurate.</p>
+                <div class="stats">
+                    <div class="stat-card">
+                        <span class="muted">Role</span>
+                        <strong>{{ profile.get_role_display }}</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="muted">Profile complete</span>
+                        <strong>{% if profile.first_login_completed %}Yes{% else %}No{% endif %}</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="muted">Current schedule</span>
+                        <strong>{% if current_schedule %}{{ current_schedule.week_start }}{% else %}None{% endif %}</strong>
+                    </div>
+                </div>
+            </article>
 
-<p>This is where request-off and scheduling tools will go later.</p>
+            {% if profile.is_manager %}
+            <article class="panel accent-panel">
+                <p class="eyebrow">Manager Tools</p>
+                <h2>Role-based access</h2>
+                <div class="action-list">
+                    <a href="{% url 'employee_management' %}">Employee Management</a>
+                    <a href="{% url 'timeoff:manage' %}">Request Queue</a>
+                    <a href="{% url 'availability:overview' %}">Availability Overview</a>
+                    <a href="{% url 'scheduling:employee' %}?scope=all">Published Staff Schedule</a>
+                    {% if profile.is_general_manager %}
+                        <a href="{% url 'scheduling:builder' %}">Schedule Builder</a>
+                    {% endif %}
+                </div>
+                <div class="stats" style="margin-top: 1rem;">
+                    <div class="stat-card">
+                        <span class="muted">Employees</span>
+                        <strong>{{ manager_stats.employee_count }}</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="muted">Pending requests</span>
+                        <strong>{{ manager_stats.pending_requests }}</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span class="muted">Schedules</span>
+                        <strong>{{ manager_stats.schedule_count }}</strong>
+                    </div>
+                </div>
+            </article>
+            {% endif %}
+        </section>
 
-{% if is_manager %}
-<h2>Manager Tools</h2>
-<p><a href="{% url 'manage_requests' %}">Manage Request-Off Forms</a></p>
-<p><a href="{% url 'availability_overview' %}">View Employee Availability</a></p>
-<p><a href="{% url 'employee_management' %}">Employee Management</a></p>
-{% endif %}
+        <section class="panel-grid two">
+            <article class="panel">
+                <h2>Recent Request-Off Status</h2>
+                {% if recent_requests %}
+                    <ul class="list">
+                        {% for request in recent_requests %}
+                            <li>{{ request.period_label }} - {{ request.get_status_display }}{% if request.reviewed_at %}<span class="muted"> · Updated {{ request.reviewed_at }}</span>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">No request-off forms submitted yet.</p>
+                {% endif %}
+            </article>
 
-{% endblock %}
+            <article class="panel">
+                <h2>Upcoming Shifts</h2>
+                {% if upcoming_shifts %}
+                    <ul class="list">
+                        {% for shift in upcoming_shifts %}
+                            <li>{{ shift.shift_date }}: {{ shift.start_time|time:"g:i A" }} to {{ shift.end_time|end_clock }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">No scheduled shifts yet.</p>
+                {% endif %}
+            </article>
+        </section>
+
+        <section class="panel section-gap"><h2>Hours and schedule updates</h2><p>Your requested weekly hours: <strong>{{ profile.requested_hours }}</strong> · <a href="{% url 'profile' %}">Update hours and contact information</a></p>
+        {% for update in publication_updates %}<p>Schedule for {{ update.week_start }} published or updated {{ update.published_at }}. <a href="{% url 'scheduling:employee' %}?week_start={{ update.week_start|date:'Y-m-d' }}">View week</a></p>{% empty %}<p>No current or upcoming publication updates.</p>{% endfor %}</section>
+        {% if profile.is_manager %}<section class="panel section-gap"><h2>Next four weeks</h2><ul class="list">{% for item in weeks %}<li>{{ item.start }} · {% if not item.schedule %}Not started{% elif item.schedule.published %}Published{% if item.schedule.has_draft_changes %}, draft changes pending{% endif %}{% else %}Draft{% endif %}{% if profile.is_general_manager %} · <a href="{% url 'scheduling:builder' %}?week_start={{ item.start|date:'Y-m-d' }}">Build week</a>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+        <section class="panel" style="margin-top: 1.25rem;">
+            <h2>Weekly Availability Snapshot</h2>
+            {% if availability_items %}
+                <div class="panel-grid three">
+                    {% for item in availability_items %}
+                        <div class="stat-card">
+                            <span class="muted">{{ item.get_day_display }}</span>
+                            <strong style="font-size: 1rem; margin-top: 0.5rem;">
+                                {% if item.is_available %}
+                                    {{ item.start_time|time:"g:i A" }} to {{ item.end_time|end_clock }}
+                                {% else %}
+                                    Unavailable
+                                {% endif %}
+                            </strong>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">No availability saved yet.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

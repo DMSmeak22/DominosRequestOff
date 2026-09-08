@@ -19,3 +19,21 @@ db.sqlite3
 
 # VS Code
 .vscode/
+
+# Local verification databases and private backups
+.artifacts/
+
+# JavaScript development dependencies and collected deployment assets
+node_modules/
+staticfiles/
+
+# Local assistant context and session reports
+/docs/PROJECT_CONTEXT.md
+/docs/BROWSER_ACCEPTANCE_RESULTS_2026-09-06.md
+
+# Tests kept locally (tracked tests must also remain unstaged)
+tests.py
+test_*.py
+/scripts/tests/
+/package.json
+/package-lock.json

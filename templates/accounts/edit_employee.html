@@ -1,18 +1,32 @@
-{% extends 'base.html' %}
-
-{% block content %}
-
-<h1>Edit Employee</h1>
-
-<p><strong>Employee Number:</strong> {{ profile.employee_id }}</p>
-<p><strong>Username:</strong> {{ profile.user.username }}</p>
-
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save Changes</button>
-</form>
-
-<p><a href="{% url 'employee_management' %}">Back to Employee Management</a></p>
-
-{% endblock %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Employee</title>
+    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="brand-block">
+                <h1 class="brand-title">Edit Employee</h1>
+                <p class="brand-subtitle">Employee number {{ employee_profile.employee_id }}</p>
+            </div>
+            <nav class="site-nav">
+                <a class="secondary" href="{% url 'employee_management' %}">Back to Employees</a>
+            </nav>
+        </div>
+    </header>
+    <main class="page-shell">
+        <section class="panel" style="max-width: 760px;">
+            <form method="post" class="stack-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="button">Save Changes</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

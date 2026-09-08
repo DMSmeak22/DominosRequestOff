@@ -1,14 +1,45 @@
-{% extends 'base.html' %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domino's Scheduler</title>
+    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="brand-block">
+                <h1 class="brand-title">Domino's Scheduler</h1>
+                <p class="brand-subtitle">Availability, request-off tracking, and day-to-day store coordination.</p>
+            </div>
+            <nav class="site-nav">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard' %}">Open Dashboard</a>
+                {% else %}
+                    <a href="{% url 'login' %}">Log In</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
 
-{% block content %}
-<h1>Domino's Scheduling Prototype</h1>
-<p>This is the public homepage.</p>
-
-{% if user.is_authenticated %}
-<p>You are logged in as {{ user.username }}.</p>
-<a href="{% url 'dashboard' %}">Go to Dashboard</a>
-{% else %}
-<p>Please log in using your employee number.</p>
-<a href="{% url 'login' %}">Login</a>
-{% endif %}
-{% endblock %}
+    <main class="page-shell">
+        <section class="hero">
+            <article class="panel accent-panel">
+                <p class="eyebrow">Store Operations</p>
+                <h2>Keep employee availability and requests in one place.</h2>
+                <p class="lead">Employees can maintain their profiles, update weekly availability, and submit time-off requests. Managers can review staff records and handle request queues with the right permission level.</p>
+            </article>
+            <article class="panel">
+                <h2>How access works</h2>
+                <ul class="list">
+                    <li>Employee accounts are created by a manager.</li>
+                    <li>Assistant managers can update employee details, compare availability, and review request dates.</li>
+                    <li>General managers can review full request details and approve or deny requests.</li>
+                </ul>
+            </article>
+        </section>
+    </main>
+</body>
+</html>

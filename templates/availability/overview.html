@@ -1,0 +1,56 @@
+{% load clock %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Availability Overview</title>
+    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="brand-block">
+                <h1 class="brand-title">Availability Overview</h1>
+                <p class="brand-subtitle">Active employees · All managers</p>
+            </div>
+            <nav class="site-nav">
+                <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
+            </nav>
+        </div>
+    </header>
+    <main class="page-shell">
+        <section class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        {% for day in day_order %}
+                            <th>{{ day|title }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td>{{ row.employee.display_name }}<br><span class="muted">Requested: {{ row.employee.requested_hours }} hours<br>Min / target / max: {{ row.employee.minimum_hours }} / {{ row.employee.target_hours }} / {{ row.employee.maximum_hours }}</span></td>
+                            {% for item in row.day_values %}
+                                <td>
+                                    {% if item and item.is_available %}
+                                        {{ item.start_time|time:"g:i A" }} - {{ item.end_time|end_clock }}
+                                    {% else %}
+                                        <span class="muted">Unavailable</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8">No employee availability found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

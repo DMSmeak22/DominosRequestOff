@@ -1,0 +1,4 @@
+<ul class="list">{% for item in items %}<li><strong>{{ item.employee.display_name }}</strong> · {{ item.period_label }}
+{% if show_request_reason %}<div>{{ item.get_status_display }}{% if item.reason %} · {{ item.reason }}{% endif %}</div>{% if item.reviewed_at %}<div class="muted">Reviewed {{ item.reviewed_at }} by {{ item.reviewed_by }}</div>{% endif %}{% endif %}
+{% if pending and can_review_requests %}<div class="inline-actions"><form method="post" action="{% url 'timeoff:update_status' item.pk 'approved' %}">{% csrf_token %}<button class="button">Approve</button></form><form method="post" action="{% url 'timeoff:update_status' item.pk 'denied' %}">{% csrf_token %}<button class="button secondary">Deny</button></form></div>{% endif %}
+</li>{% empty %}<li>No requests in this section.</li>{% endfor %}</ul>

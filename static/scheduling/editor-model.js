@@ -1,6 +1,6 @@
 (function (root) {
     'use strict';
-    const OPEN = 570, CLOSE = 1440, STEP = 15;
+    const OPEN = 1, CLOSE = 1440, STEP = 15;
     function format(minutes) {
         const clock = minutes % 1440;
         const hour = Math.floor(clock / 60);
@@ -32,7 +32,7 @@
         if (mode === 'start') return {...shift, start: Math.max(OPEN, Math.min(shift.end - Math.min(STEP, shift.end - shift.start), shift.start + delta))};
         if (mode === 'end') return {...shift, end: Math.max(shift.start + Math.min(STEP, shift.end - shift.start), Math.min(CLOSE, shift.end + delta))};
         const moved = Math.max(OPEN - shift.start, Math.min(CLOSE - shift.end, delta));
-        return {start: shift.start + moved, end: shift.end + moved};
+        return {...shift, start: shift.start + moved, end: shift.end + moved};
     }
     function issues(employee, day, date, shifts, weeklyHours, reason = '') {
         const result = [];
@@ -41,9 +41,10 @@
         if (weeklyHours > employee.maximum) add('hard', `Weekly hours exceed the maximum of ${employee.maximum}.`);
         const availability = employee.availability[day];
         shifts.forEach((shift, index) => {
-            if (shift.start < OPEN || shift.end > CLOSE || shift.end <= shift.start) add('hard', 'Shifts must stay between 9:30 AM and 12:00 AM (midnight).');
+            if (shift.start < OPEN || shift.end > CLOSE || shift.end <= shift.start) add('hard', 'Shifts must stay between 12:01 AM and 12:00 AM (midnight ending this day).');
             if (!availability?.available || shift.start < availability.start || shift.end > availability.end) {
-                add(reason.trim() ? 'notice' : 'hard', reason.trim() ? 'Availability exception recorded; saving will validate the manager reason.' : 'Outside availability: adjust this shift or enter an availability override reason.');
+                const override = (shift.override_reason || reason).trim();
+                add(override ? 'notice' : 'hard', override ? 'Availability exception recorded. Save Draft to apply it.' : 'Outside availability: adjust this shift or enter an availability override reason.');
             }
             if (shifts.some((other, j) => j !== index && overlap(shift, other))) add('hard', 'Overlapping shifts: adjust or remove one.');
             employee.requests.filter(r => r.startDate <= date && date <= r.endDate && overlap(shift, r)).forEach(r => {

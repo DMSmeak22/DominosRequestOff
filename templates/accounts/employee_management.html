@@ -12,7 +12,7 @@
         <div class="site-header-inner">
             <div class="brand-block">
                 <h1 class="brand-title">Employee Management</h1>
-                <p class="brand-subtitle">Assistant and general manager access</p>
+                <p class="brand-subtitle">Manage employee accounts and contact information.</p>
             </div>
             <nav class="site-nav">
                 <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
@@ -32,7 +32,7 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Employee #</th>
+                        <th>Username</th>
                         <th>Name</th>
                         <th>Role</th>
                         <th>Status</th>
@@ -42,11 +42,11 @@
                 <tbody>
                     {% for employee in employees %}
                         <tr>
-                            <td>{{ employee.employee_id }}</td>
+                            <td>{{ employee.user.username }}</td>
                             <td>{{ employee.display_name }}</td>
                             <td>{{ employee.get_role_display }}</td>
                             <td>{% if employee.user.is_active %}Active{% else %}Inactive{% endif %}</td>
-                            <td>{% if user.employeeprofile.is_general_manager %}<a href="{% url 'edit_employee' employee.user.id %}">Edit</a>{% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}<a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>{% else %}General manager only{% endif %}</td>
+                            <td>{% if employee.user.is_superuser and not user.is_superuser %}Superuser only{% elif user.employeeprofile.is_general_manager %}<a href="{% url 'edit_employee' employee.user.id %}">Edit</a>{% if employee.user != user %} · {% if employee.user.is_active %}<a href="{% url 'account_action' employee.user.id 'deactivate' %}">Deactivate</a> · {% endif %}<a href="{% url 'account_action' employee.user.id 'delete' %}">Delete</a>{% endif %}{% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}<a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>{% else %}General manager only{% endif %}</td>
                         </tr>
                     {% empty %}
                         <tr>

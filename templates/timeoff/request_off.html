@@ -42,7 +42,7 @@
                 {% if requests %}
                     <ul class="list">
                         {% for request in requests %}
-                            <li>{{ request.period_label }} - {{ request.get_status_display }}{% if request.reason %} - {{ request.reason }}{% endif %}{% if request.reviewed_at %}<div class="muted">Decision updated {{ request.reviewed_at }}</div>{% endif %}</li>
+                            <li>{{ request.period_label }} - {{ request.get_status_display }}{% if request.status == "denied" and request.denial_reason %}<div>Denial reason: {{ request.denial_reason }}</div>{% endif %}{% if request.reason %} - {{ request.reason }}{% endif %}{% if request.reviewed_at %}<div class="muted">Decision updated {{ request.reviewed_at }}</div>{% endif %}</li>
                         {% endfor %}
                     </ul>
                 {% else %}

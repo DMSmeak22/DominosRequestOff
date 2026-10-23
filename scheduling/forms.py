@@ -4,7 +4,7 @@ from core.time_utils import END_TIME_HELP
 
 from availability.models import Availability
 
-from .models import ScheduledShift, WeeklySchedule, CoverageSlot
+from .models import ScheduledShift, WeeklySchedule, CoverageSlot, StaffingTemplateBlock
 
 
 class WeeklyScheduleForm(forms.ModelForm):
@@ -17,11 +17,11 @@ class WeeklyScheduleForm(forms.ModelForm):
 
 
 class ScheduledShiftForm(forms.ModelForm):
-    start_time = TwelveHourTimeField(help_text="Earliest start: 9:30 AM. Include AM or PM.")
+    start_time = TwelveHourTimeField(help_text="Earliest start: 12:01 AM. Include AM or PM.")
     end_time = TwelveHourTimeField(help_text=END_TIME_HELP)
     class Meta:
         model = ScheduledShift
-        fields = ["employee", "day", "start_time", "end_time"]
+        fields = ["employee", "day", "start_time", "end_time", "position", "manager_coverage"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -29,7 +29,7 @@ class ScheduledShiftForm(forms.ModelForm):
 
 
 class CoverageSlotForm(forms.ModelForm):
-    start_time = TwelveHourTimeField(help_text="Earliest start: 9:30 AM. Include AM or PM.")
+    start_time = TwelveHourTimeField(help_text="Earliest start: 12:01 AM. Include AM or PM.")
     end_time = TwelveHourTimeField(help_text=END_TIME_HELP)
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
 
@@ -54,3 +54,12 @@ class CoverageSlotForm(forms.ModelForm):
             else:
                 self.instance.day = Availability.DAY_CHOICES[offset][0]
         return data
+
+
+class StaffingTemplateForm(forms.ModelForm):
+    start_time = TwelveHourTimeField(help_text="12:01 AM or later.")
+    end_time = TwelveHourTimeField(help_text=END_TIME_HELP)
+
+    class Meta:
+        model = StaffingTemplateBlock
+        fields = ["day", "start_time", "end_time", "role", "required_count"]

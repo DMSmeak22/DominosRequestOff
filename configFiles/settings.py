@@ -94,6 +94,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'America/New_York'
+STORE_NAME = os.getenv("STORE_NAME", "Domino's")
 
 USE_I18N = True
 
@@ -108,5 +109,5 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 #Authentication Redirects
 LOGIN_REDIRECT_URL = '/dashboard/'
-LOGOUT_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = 'login'
 LOGIN_URL = '/accounts/login/'

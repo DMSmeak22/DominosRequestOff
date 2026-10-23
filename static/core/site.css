@@ -426,6 +426,10 @@ summary { cursor: pointer; }
 .timeline-error { display: block; color: var(--danger); padding: .5rem; }
 .constraint-panel { padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface-strong); overflow-wrap: anywhere; }
 .constraint-panel input { margin: .4rem 0 .8rem; }
+.constraint-panel input[type="range"] { padding: .6rem 0; accent-color: var(--brand-blue); cursor: pointer; }
+.constraint-panel input[type="checkbox"] { width: auto; margin-right: .5rem; }
+.constraint-panel label { display: block; }
+.constraint-panel select { margin: .4rem 0 .8rem; }
 .constraint-panel .button { margin: 0 .3rem .6rem 0; font-size: .85rem; }
 .constraint-panel h4 { margin-bottom: .4rem; }
 #draft-state { padding: .75rem; background: #fff3dc; border-radius: .6rem; }

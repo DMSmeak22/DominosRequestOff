@@ -4,57 +4,33 @@
 {% block heading %}Schedule Builder{% endblock %}
 {% block content %}
 <section class="panel">
-    <div class="page-title-row"><div><h2>Week of {{ selected_week }}</h2>
-    <p>{% if schedule.published %}Last published {{ schedule.published_at }}. {% if schedule.has_draft_changes %}<strong>Unpublished changes</strong>{% else %}Draft matches publication.{% endif %}{% else %}Unpublished draft{% endif %}</p>
-    <p class="muted">Save edits before generating or publishing. Employees see only the last published version.</p></div>
-    <form method="get" class="stack-form"><label for="week_start">Week containing</label><input id="week_start" name="week_start" type="date" value="{{ selected_week|date:'Y-m-d' }}"><button class="button">Load Week</button></form></div>
+<div class="page-title-row"><div><h2>Week of {{ selected_week }}</h2>
+<p>{% if schedule.published %}Last published {{ schedule.published_at }}. {% if schedule.has_draft_changes %}<strong>Unpublished changes</strong>{% else %}Draft matches publication.{% endif %}{% else %}Unpublished draft{% endif %}</p>
+{% if not can_edit %}<p><strong>Read-only draft.</strong> Assistant Managers may review schedules and weekly hours.</p>{% else %}<p>Save edits before generating or publishing. Publish when the schedule is ready for employees.</p>{% endif %}</div>
+<form method="get" class="stack-form"><label for="week_start">Week containing</label><input id="week_start" name="week_start" type="date" value="{{ selected_week|date:'Y-m-d' }}"><button class="button">Load Week</button></form></div>
 </section>
-<section class="panel section-gap">
-    <h2>Draft shifts</h2><p>Enter 9:30 AM-5:00 PM. Shifts start no earlier than 9:30 AM and end no later than 12:00 AM (midnight at the end of the selected day). Separate split shifts with a semicolon. Clear a cell to remove shifts. Availability exceptions require a reason; approved time off, overlaps, and maximum hours cannot be overridden.</p>
-    <form method="post" id="draft-form">
-    {% csrf_token %}<input type="hidden" name="week_start" value="{{ selected_week|date:'Y-m-d' }}"><input type="hidden" name="revision" value="{{ revision }}">
-    <section id="visual-editor" hidden aria-label="Visual schedule editor">
-        <div class="editor-tabs" role="tablist" aria-label="Select a scheduling day"></div>
-        <p class="muted">Drag a shift to move it, or drag either edge to resize in 15-minute steps. Focus a bar and use Left/Right to move; hold Shift to adjust its end. Exact AM/PM times are available in the side panel.</p>
-        <p id="draft-state" role="status" aria-live="polite"></p>
-        <div class="editor-layout">
-            <section id="day-timeline" role="tabpanel" tabindex="0" aria-label="Day shifts"></section>
-            <aside id="constraint-panel" class="constraint-panel" aria-label="Employee constraints and requests"></aside>
-        </div>
-    </section>
-    <details id="text-grid" open><summary>Weekly text editor (AM/PM)</summary>
-    <div class="table-scroll" tabindex="0" role="region" aria-label="Weekly draft shift editor"><table class="table schedule-grid">
-    <thead><tr><th scope="col">Employee</th>{% for day, label in day_order %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for group in grouped_rows %}<tr class="group-row"><th colspan="8">{{ group.label }}</th></tr>
-    {% for row in group.rows %}<tr><th scope="row">{{ row.employee.display_name }}<br><span class="muted">{{ row.employee.employee_id }}{% if not row.employee.user.is_active %} · Inactive: clear assignments{% endif %}</span></th>
-    {% for cell in row.cells %}<td class="{% if cell.issues %}schedule-issue{% endif %}">
-    <label class="sr-only" for="{{ cell.field_name }}">{{ row.employee.display_name }} {{ cell.day_label }} shifts</label>
-    <input id="{{ cell.field_name }}" name="{{ cell.field_name }}" value="{{ cell.value }}" placeholder="9:30 AM-5:00 PM" class="schedule-input">
-    {% if cell.availability.is_available %}<div class="muted">Available {{ cell.availability.start_time|time:'g:i A' }}–{{ cell.availability.end_time|end_clock }}</div>{% endif %}
-    {% for issue in cell.issues %}<div class="issue-note">{{ issue }}</div>{% endfor %}
-    <details {% if cell.override %}open{% endif %}><summary>Availability override</summary><label for="{{ cell.override_field }}">Reason for {{ row.employee.display_name }}, {{ cell.day_label }}</label><input id="{{ cell.override_field }}" name="{{ cell.override_field }}" value="{{ cell.override }}" maxlength="300"></details>
-    </td>{% endfor %}</tr>{% empty %}<tr><td colspan="8">No employees in this group.</td></tr>{% endfor %}{% endfor %}</tbody>
-    </table></div></details>
-    <button class="button section-gap" name="action" value="save">Save Draft</button>
-    </form>
-</section>
-<section class="panel section-gap"><h2>Staffing coverage</h2><p>Choose the date, shift times, role, and number of people needed. Slots for the same role cannot overlap.</p>
-<form method="post" class="stack-form compact-form">{% csrf_token %}
-<input type="hidden" name="week_start" value="{{ selected_week|date:'Y-m-d' }}"><input type="hidden" name="revision" value="{{ revision }}">
-{% if coverage_form.instance.pk %}<input type="hidden" name="slot_id" value="{{ coverage_form.instance.pk }}">{% endif %}
-{{ coverage_form.as_p }}<button class="button" name="action" value="coverage_save">Save Coverage Slot</button>
-{% if coverage_form.instance.pk %}<a href="?week_start={{ selected_week|date:'Y-m-d' }}">Cancel edit</a>{% endif %}</form>
-<div class="table-scroll"><table class="table"><thead><tr><th>Date</th><th>Time</th><th>Role</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>
-{% for row in coverage_rows %}<tr><td>{{ row.slot.shift_date }}</td><td>{{ row.slot.start_time|time:'g:i A' }}–{{ row.slot.end_time|end_clock }}</td><td>{{ row.slot.get_role_display }}</td><td>{{ row.filled }}/{{ row.slot.required_count }}{% if row.missing %}<strong class="issue-note"> · {{ row.missing }} unfilled</strong>{% endif %}</td><td>
-<a href="?week_start={{ selected_week|date:'Y-m-d' }}&edit_slot={{ row.slot.pk }}">Edit</a>
-<form method="post">{% csrf_token %}<input type="hidden" name="week_start" value="{{ selected_week|date:'Y-m-d' }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="slot_id" value="{{ row.slot.pk }}"><button class="button secondary" name="action" value="coverage_delete">Remove</button></form>
-</td></tr>{% empty %}<tr><td colspan="5">No coverage slots yet.</td></tr>{% endfor %}</tbody></table></div>
-<form method="post" class="section-gap">{% csrf_token %}<input type="hidden" name="week_start" value="{{ selected_week|date:'Y-m-d' }}"><input type="hidden" name="revision" value="{{ revision }}"><button class="button" name="action" value="generate">Generate Draft</button></form>
-<p class="muted">Generation replaces previous automatic assignments and keeps saved manual shifts. The result is a scheduling suggestion; review unfilled slots and hour goals.</p></section>
-<section class="panel section-gap"><h2>Weekly hours</h2><div class="table-scroll"><table class="table"><thead><tr><th>Employee</th><th>Assigned</th><th>Requested</th><th>Minimum / target / maximum</th><th>Goals</th></tr></thead><tbody>
-{% for row in hour_rows %}<tr><td>{{ row.employee.display_name }}</td><td>{{ row.hours|floatformat:2 }}</td><td>{{ row.employee.requested_hours }}</td><td>{{ row.employee.minimum_hours }} / {{ row.employee.target_hours }} / {{ row.employee.maximum_hours }}</td><td>{% if row.below_minimum %}Below minimum. {% endif %}{% if row.below_target %}Below target. {% endif %}{% if row.below_requested %}Below requested hours.{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Save a draft to see totals.</td></tr>{% endfor %}</tbody></table></div>
-<form method="post" class="section-gap">{% csrf_token %}<input type="hidden" name="week_start" value="{{ selected_week|date:'Y-m-d' }}"><input type="hidden" name="revision" value="{{ revision }}"><button class="button" name="action" value="publish">Publish Saved Draft</button></form></section>
-{{ editor_data|json_script:"schedule-editor-data" }}
-<script src="{% static 'scheduling/editor-model.js' %}" defer></script>
-<script src="{% static 'scheduling/editor.js' %}" defer></script>
+<section class="panel section-gap"><h2>Draft shifts</h2>
+{% if can_edit %}
+<p>Schedule from 12:01 AM through 12:00 AM (midnight ending the selected day). Availability exceptions require a reason; approved time off, overlaps, qualifications and maximum hours cannot be overridden.</p>
+<form method="post" id="draft-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<input type="hidden" name="shifts" id="shift-payload">
+<section id="visual-editor" hidden aria-label="Visual schedule editor"><div class="editor-tabs" role="tablist" aria-label="Select a scheduling day"></div>
+<p class="muted">Drag bars or their edges in 15-minute steps. Use the side-panel sliders for exact minutes. Arrow keys move a focused bar; Shift adjusts its end, Alt its start. Hold Ctrl for one-minute steps.</p><p id="draft-state" role="status" aria-live="polite"></p>
+<div class="editor-layout"><section id="day-timeline" role="tabpanel" tabindex="0"></section><aside id="constraint-panel" class="constraint-panel" aria-label="Employee constraints and requests"></aside></div></section>
+<noscript><p>Enable JavaScript to use the shift sliders. The saved draft is listed below.</p></noscript>
+<button class="button section-gap" name="action" value="save" id="save-draft" disabled>Save Draft</button></form>
+{% endif %}
+<details {% if not can_edit %}open{% endif %}><summary>Saved draft shift list</summary><div class="table-scroll"><table class="table"><thead><tr><th>Employee</th><th>Day</th><th>Time</th><th>Position</th></tr></thead><tbody>{% for shift in draft_shifts %}<tr><td>{{ shift.employee.display_name }}</td><td>{{ shift.get_day_display }}</td><td>{{ shift.start_time|time:'g:i A' }} - {{ shift.end_time|end_clock }}</td><td>{{ shift.get_position_display }}{% if shift.manager_coverage %} (manager coverage){% endif %}</td></tr>{% empty %}<tr><td colspan="4">No saved shifts.</td></tr>{% endfor %}</tbody></table></div></details></section>
+{% if can_edit %}
+<section class="panel section-gap"><h2>Weekly Staffing Template</h2><p>Set staffing needs for each weekday, then apply them to a schedule week. Overlapping blocks add to the number of employees required. Manager coverage requires an Assistant Manager or General Manager.</p>
+<form method="post" class="stack-form compact-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}{% if template_form.instance.pk %}<input type="hidden" name="block_id" value="{{ template_form.instance.pk }}">{% endif %}{{ template_form.as_p }}<button class="button" name="action" value="template_save">Save Template Block</button>{% if template_form.instance.pk %}<a href="?week_start={{ selected_week|date:'Y-m-d' }}">Cancel edit</a>{% endif %}</form>
+<div class="table-scroll"><table class="table"><thead><tr><th>Weekday</th><th>Time</th><th>Category</th><th>Required</th><th>Actions</th></tr></thead><tbody>{% for block in template_blocks %}<tr><td>{{ block.get_day_display }}</td><td>{{ block.start_time|time:'g:i A' }} - {{ block.end_time|end_clock }}</td><td>{{ block.get_role_display }}</td><td>{{ block.required_count }}</td><td><a href="?week_start={{ selected_week|date:'Y-m-d' }}&edit_block={{ block.pk }}">Edit</a><form method="post">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<input type="hidden" name="block_id" value="{{ block.pk }}"><button class="button secondary" name="action" value="template_delete">Remove</button></form></td></tr>{% empty %}<tr><td colspan="5">No template blocks yet.</td></tr>{% endfor %}</tbody></table></div>
+<form method="post" class="section-gap">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<p>Applying replaces this week's staffing requirements. All scheduled shifts are retained.</p><button class="button" name="action" value="template_apply">Apply Template to This Week</button></form></section>
+<section class="panel section-gap"><h2>This week's requirements</h2><details><summary>Add or edit a date-specific exception</summary><form method="post" class="stack-form compact-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}{% if coverage_form.instance.pk %}<input type="hidden" name="slot_id" value="{{ coverage_form.instance.pk }}">{% endif %}{{ coverage_form.as_p }}<button class="button" name="action" value="coverage_save">Save Weekly Block</button></form></details>
+<ul class="list">{% for block in weekly_blocks %}<li>{{ block.shift_date }}: {{ block.start_time|time:'g:i A' }} - {{ block.end_time|end_clock }} / {{ block.get_role_display }} / {{ block.required_count }} required <a href="?week_start={{ selected_week|date:'Y-m-d' }}&edit_slot={{ block.pk }}">Edit</a><form method="post">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<input type="hidden" name="slot_id" value="{{ block.pk }}"><button class="button secondary" name="action" value="coverage_delete">Remove</button></form></li>{% empty %}<li>No requirements applied to this week.</li>{% endfor %}</ul>
+<form method="post">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<button class="button" name="action" value="generate">Generate Draft</button></form><p class="muted">Fill open staffing needs without changing saved shifts. Review the draft and any unfilled periods before publishing.</p></section>
+{% endif %}
+<section class="panel section-gap"><h2>Coverage checks</h2><div class="table-scroll"><table class="table"><thead><tr><th>Date</th><th>Time period</th><th>Category</th><th>Coverage</th></tr></thead><tbody>{% for row in coverage_rows %}<tr><td>{{ row.slot.shift_date }}</td><td>{{ row.slot.start_time|time:'g:i A' }} - {{ row.slot.end_time|end_clock }}</td><td>{{ row.slot.get_role_display }}</td><td>{{ row.filled }}/{{ row.slot.required_count }}{% if row.missing %}<strong class="issue-note"> - {{ row.missing }} unfilled</strong>{% endif %}</td></tr>{% empty %}<tr><td colspan="4">No coverage requirements for this week.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel section-gap" id="weekly-hours"><h2>Weekly hours</h2><p id="weekly-hours-state">Saved draft totals</p><div class="table-scroll"><table class="table"><thead><tr><th>Employee</th><th>Assigned</th><th>Requested</th><th>Minimum / target / maximum</th></tr></thead><tbody>{% for row in hour_rows %}<tr><td>{{ row.employee.display_name }}</td><td data-weekly-employee="{{ row.employee.pk }}">{{ row.hours|floatformat:2 }}</td><td>{{ row.employee.requested_hours }}</td><td>{{ row.employee.minimum_hours }} / {{ row.employee.target_hours }} / {{ row.employee.maximum_hours }}</td></tr>{% empty %}<tr><td colspan="4">Save a draft to see totals.</td></tr>{% endfor %}</tbody></table></div>
+{% if can_edit %}<form method="post" class="section-gap">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<button class="button" name="action" value="publish">Publish Saved Draft</button></form>{% endif %}</section>
+{% if can_edit %}{{ editor_data|json_script:'schedule-editor-data' }}<script src="{% static 'scheduling/editor-model.js' %}" defer></script><script src="{% static 'scheduling/editor.js' %}" defer></script>{% endif %}
 {% endblock %}

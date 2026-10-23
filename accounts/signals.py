@@ -2,6 +2,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth.models import User
 from .models import EmployeeProfile
+from uuid import uuid4
 
 
 @receiver(post_save, sender=User)
@@ -9,6 +10,6 @@ def create_employee_profile(sender, instance, created, **kwargs):
     if created:
         EmployeeProfile.objects.create(
             user=instance,
-            employee_id=instance.username,
+            employee_id=instance.username if len(instance.username) <= 20 and not EmployeeProfile.objects.filter(employee_id=instance.username).exists() else uuid4().hex[:20],
             role='insider'
         )

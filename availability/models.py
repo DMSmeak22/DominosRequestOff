@@ -26,4 +26,4 @@ class Availability(models.Model):
         db_table = "accounts_availability"
 
     def __str__(self):
-        return f"{self.employee.user.username} - {self.day}"
+        return f"{self.employee.display_name} - {self.day}"

@@ -83,6 +83,7 @@ def update_request_status_view(request, request_id, status):
         return redirect("timeoff:manage")
 
     request_off.status = status
+    request_off.denial_reason = request.POST.get("denial_reason", "").strip() if status == "denied" else ""
     try:
         request_off.full_clean()
     except ValidationError as exc:
@@ -90,6 +91,6 @@ def update_request_status_view(request, request_id, status):
         return redirect("timeoff:manage")
     request_off.reviewed_by = request.user
     request_off.reviewed_at = timezone.now()
-    request_off.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+    request_off.save(update_fields=["status", "denial_reason", "reviewed_by", "reviewed_at"])
     messages.success(request, f"Request marked as {status}.")
     return redirect("timeoff:manage")

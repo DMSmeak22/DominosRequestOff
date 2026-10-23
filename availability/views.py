@@ -64,6 +64,15 @@ def availability_view(request):
 @manager_required
 def availability_overview_view(request):
     employees = EmployeeProfile.objects.filter(user__is_active=True).select_related("user").prefetch_related("availability_set")
+    options = [("all", "All Employees"), ("driver", "Driver"), ("insider", "Insider"), ("shift_lead", "Shift Lead"), ("manager", "Manager")]
+    options += [(key, label) for key, label in EmployeeProfile.ROLE_CHOICES if key not in {"driver", "insider", "shift_lead", *EmployeeProfile.MANAGER_ROLES}]
+    selected = request.GET.get("employee_type", "all")
+    if selected not in dict(options):
+        selected = "all"
+    if selected == "manager":
+        employees = employees.filter(role__in=EmployeeProfile.MANAGER_ROLES)
+    elif selected != "all":
+        employees = employees.filter(role=selected)
     rows = []
     for employee in employees:
         days = {item.day: item for item in employee.availability_set.all()}
@@ -74,4 +83,4 @@ def availability_overview_view(request):
             }
         )
 
-    return render(request, "availability/overview.html", {"rows": rows, "day_order": _availability_days()})
+    return render(request, "availability/overview.html", {"rows": rows, "day_order": _availability_days(), "filter_options": options, "selected_type": selected})

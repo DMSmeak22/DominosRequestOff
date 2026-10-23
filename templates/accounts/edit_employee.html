@@ -12,7 +12,7 @@
         <div class="site-header-inner">
             <div class="brand-block">
                 <h1 class="brand-title">Edit Employee</h1>
-                <p class="brand-subtitle">Employee number {{ employee_profile.employee_id }}</p>
+                <p class="brand-subtitle">Username {{ employee_profile.user.username }}</p>
             </div>
             <nav class="site-nav">
                 <a class="secondary" href="{% url 'employee_management' %}">Back to Employees</a>
@@ -23,7 +23,7 @@
         <section class="panel" style="max-width: 760px;">
             <form method="post" class="stack-form">
                 {% csrf_token %}
-                {{ form.as_p }}
+                {% include 'accounts/account_form_fields.html' %}
                 <button type="submit" class="button">Save Changes</button>
             </form>
         </section>

@@ -1,0 +1,4 @@
+-r requirements.txt
+# PDF extraction and rendering used by local verification.
+pypdf==6.19.0
+PyMuPDF==1.28.2

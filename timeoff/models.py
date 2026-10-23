@@ -21,6 +21,7 @@ class TimeOffRequest(models.Model):
     start_time = models.TimeField(blank=True, null=True)
     end_time = models.TimeField(blank=True, null=True)
     reason = models.TextField(blank=True)
+    denial_reason = models.TextField(blank=True, max_length=2000)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     submitted_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(blank=True, null=True)
@@ -37,7 +38,7 @@ class TimeOffRequest(models.Model):
         ordering = ["-submitted_at"]
 
     def __str__(self):
-        return f"{self.employee.user.username} - {self.date_requested} - {self.status}"
+        return f"{self.employee.display_name} - {self.date_requested} - {self.status}"
 
     def clean(self):
         super().clean()

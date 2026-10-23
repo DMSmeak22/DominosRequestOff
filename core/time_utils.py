@@ -4,8 +4,8 @@ from decimal import Decimal
 
 
 MIDNIGHT = time(0)
-EARLIEST_SHIFT_START = time(9, 30)
-SCHEDULING_HOURS_ERROR = "Shifts must start at 9:30 AM or later and end by 12:00 AM (midnight at the end of the selected day)."
+EARLIEST_SHIFT_START = time(0, 1)
+SCHEDULING_HOURS_ERROR = "Shifts must start at 12:01 AM or later and end by 12:00 AM (midnight at the end of the selected day)."
 END_TIME_HELP = "Use AM or PM, for example 5:00 PM. An end of 12:00 AM means midnight at the end of this day."
 
 

@@ -1,6 +1,6 @@
 # Domino's Employee Availability and Schedule Builder
 
-Django capstone application for employee availability, time-off review, staffing coverage, and weekly schedule publication. Implementation follows the September–November 2026 milestone plan. The September 6 follow-through adds a visual day editor, AM/PM inputs, store-hour validation, and delivery configuration. See `docs/IMPLEMENTATION_STATUS.md` for current status and `docs/BROWSER_ACCEPTANCE.md` for the remaining walkthrough.
+Django capstone application for employee availability, time-off review, reusable staffing templates, and weekly schedule publication. Features include Shift Leads, read-only Assistant Manager drafts, full-day sliders, hashed clock PINs, retained account history, and published schedule PDFs. See [the current implementation status and remaining plan](docs/IMPLEMENTATION_STATUS.md) for the October 23, 2026 codebase review, and [the September implementation report](docs/IMPROVEMENTS_2026-09-22.md) for historical decisions. Browser visual acceptance remains pending.
 
 ## Local setup
 
@@ -19,6 +19,8 @@ For a fresh database, create a Django superuser with `manage.py createsuperuser`
 
 ## Verification
 
+The complete regression suites and Node package manifests are kept locally under the repository's existing exclusion policy. The results below describe this development checkout; a fresh GitHub clone does not contain the full suites. Install `requirements-dev.txt` to run the local PDF assertions. System and migration checks are available in every clone.
+
 ```powershell
 .\.venv\Scripts\python.exe manage.py test
 .\.venv\Scripts\python.exe manage.py check
@@ -36,7 +38,7 @@ npm.cmd test
 
 Run the Django suite first to generate the fictional Django-rendered HTML fixture for the editor integration test. Editor tests use jsdom and do not establish visual browser/device acceptance. No Node build step is needed to run the Django app.
 
-Current verification: **86 Django tests and 12 editor tests pass**. See `docs/IMPLEMENTATION_STATUS.md` for the seven-area audit and `docs/DELIVERY.md` for optional deployment settings and checks.
+Verification rerun October 23, 2026: **105 Django tests and 13 editor tests pass**. See `docs/IMPLEMENTATION_STATUS.md` for the current feature inventory and remaining plan, and `docs/DELIVERY.md` for optional deployment settings and checks.
 
 ## Permissions
 
@@ -48,7 +50,8 @@ Current verification: **86 Django tests and 12 editor tests pass**. See `docs/IM
 | View all published staff schedules | No | Yes | Yes |
 | View active-staff availability overview | No | Yes | Yes |
 | Edit ordinary employee contact/details | No | Yes | Yes |
-| Create/deactivate accounts or change roles/hour limits | No | No | Yes |
+| Create/deactivate/delete accounts, clock credentials, roles/hour limits | No | No | Yes |
+| View unpublished schedules and weekly hours | No | Yes | Yes |
 | Edit manager accounts | No | No | Yes |
 | View request names/dates | Own only | Yes | Yes |
 | View other employees' request reasons or approve/deny | No | No | Yes |
@@ -58,25 +61,25 @@ Current verification: **86 Django tests and 12 editor tests pass**. See `docs/IM
 
 1. Employees enter availability and requested weekly hours; the general manager sets minimum, target, and maximum hours.
 2. General manager opens Schedule Builder and selects a week.
-3. Use the day tabs and shift bars to review each day. Drag bars to move or resize in 15-minute steps, or use keyboard arrows (Shift changes the end; Alt changes the start). The side panel accepts exact AM/PM times, shows constraints/requests and live weekly totals, and can add or clear shifts. The weekly text editor remains available, including without JavaScript; enter `9:30 AM-5:00 PM` and separate split shifts with `;`. Save Draft before another action.
-4. An availability exception requires a reason. Approved time off, overlaps, and maximum hours cannot be overridden.
-5. Add coverage slots with a date in the selected week, times, role, and employee count. Same-role slots cannot overlap.
-6. Generate Draft rebuilds generated assignments and preserves manual assignments. Changed automatic shifts saved manually become manual assignments. Review unfilled coverage, invalid preserved assignments, and hour goals.
-7. Publish Saved Draft validates assignments and replaces the published snapshot atomically. Editing drafts does not change employee-visible shifts until republishing. A published empty draft clears the visible shifts for that week.
+3. Use day tabs and draggable shift bars. Drag in 15-minute steps; use the side-panel sliders for exact minutes. Keyboard arrows move a bar; Shift adjusts the end, Alt the start, and Ctrl uses one-minute steps. Add/remove individual shifts, select each shift's position, then Save Draft. The weekly text editor has been removed.
+4. The name and side panel show **daily** hours, with saved versus live preview labels. Weekly totals remain at the bottom. Availability exceptions require a reason; approved time off, overlap, qualifications, and maximum hours cannot be overridden.
+5. Configure reusable Monday-Sunday staffing blocks, then explicitly apply them to the selected week. Applying replaces only that week's requirements, never shifts. Date-specific exceptions are still available. Overlapping blocks add their staffing needs.
+6. Generate Draft fills shortages while preserving every saved manual and generated shift. Edited generated shifts become manual assignments. Review unfilled time periods and hour totals. Generation never publishes and is a deterministic heuristic, not an optimizer.
+7. Publish Saved Draft validates assignments and atomically replaces the published snapshot. Draft edits remain private until republished. Managers can download the published team PDF; other employees can export only their own shifts.
 
-All builder mutations require the revision rendered by the page. Unsaved visual/text edits block other form actions until saved and prompt before navigating away. Live side-panel checks are previews; server validation remains authoritative. Coverage and the bottom hours table describe the saved draft.
+Every schedule write checks the rendered revision and General Manager permission on the server. Assistant Managers see only read-only draft tables and summaries. Unsaved edits guard other forms and navigation. Live checks are previews; server validation remains authoritative.
 
-Generation is a deterministic heuristic, not an optimizer. It processes slots with fewer eligible employees first and prioritizes employees below minimum, target, and requested hours, followed by shift count, assigned hours, and employee ID. Minimum/target/requested hours are goals; maximum hours are hard limits. Either manager role can fill manager coverage; insiders and drivers remain separate.
+Coverage is evaluated per time segment with additive demand, including overlapping blocks and split shifts. Existing role-based qualifications remain: Drivers cover Driver requirements; Insiders cover Insider requirements; Assistant/General Managers cover Manager requirements. Shift Leads may cover Insider or Shift Lead requirements according to their shift position. Manager coverage is an explicit shift flag, independent of the position title; Shift Leads cannot receive it. One employee cannot cover two simultaneous categories.
 
-## Clock inputs and store hours
+## Clock inputs and full-day scheduling
 
-Time fields use a 12-hour clock with explicit AM/PM, independent of the device's time display setting. For example, enter `9:30 AM`, `5:00 PM`, or `12:00 AM`. The builder uses `9:30 AM-5:00 PM; 9:00 PM-12:00 AM` for split shifts.
+Availability uses 15-minute AM/PM dropdowns, retaining any saved off-increment value as an additional valid option. Unavailable days clear their times. Other time forms retain explicit AM/PM labels.
 
-Shifts and coverage start no earlier than **9:30 AM** and end no later than **12:00 AM**, meaning midnight at the end of the selected day. `12:00 PM` is noon. An end such as `1:00 AM` is rejected; work after midnight is outside this scheduling window. These limits apply to manual assignments, generation, and publication and cannot be overridden by an availability reason.
+Shifts and staffing requirements can start at **12:01 AM** and end through **12:00 AM (midnight ending that day)**. A midnight end is stored as `00:00` and calculated as minute 1440. Zero-duration, reversed intervals and midnight starts are rejected for shifts. The existing app had no cross-date overnight shifts; that restriction remains. Split post-midnight work into its own dated day. Availability retains its existing whole-day `12:00 AM-12:00 AM` behavior.
 
-Midnight ends are supported consistently for availability, partial-day time off, coverage, shift overlaps, and weekly hours. A `9:30 AM-12:00 AM` shift counts as 14.5 local clock hours. A Sunday closing shift belongs entirely to Sunday's week. Published views label midnight explicitly, and dashboard closing shifts remain visible until midnight. Availability and partial-day requests can describe hours outside the scheduling window; only shifts and staffing coverage enforce store hours. For availability or partial-day requests, `12:00 AM-12:00 AM` describes the whole selected day.
+A `9:30 AM-12:00 AM` shift is 14.5 local clock hours. Sunday closing stays in Sunday's week. These are wall-clock hours, matching existing behavior; daylight-saving elapsed-hour payroll calculations are outside this scheduler.
 
-Existing stored times need no schema migration. Existing draft shifts outside the new store hours must be corrected before publishing. Existing publications remain visible until republished. The server retains support for earlier 24-hour submissions, while forms and saved grid values display AM/PM.
+New migrations backfill existing shift positions from account roles, and published positions from each published role snapshot. Stored times and existing publications are preserved.
 
 ## Time off
 
@@ -84,8 +87,8 @@ Requests support inclusive date ranges and full or partial days. Partial-day tim
 
 ## Environment and delivery boundaries
 
-The application uses `America/New_York`. `DJANGO_DB_PATH`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` can be supplied through the environment. The default debug setting and development secret are for local use only. Public deployment and host configuration have not been performed. An opt-in `configFiles.production` configuration now requires a strong secret and explicit hosts, forces DEBUG off, and enables HTTPS/secure cookies. See `docs/DELIVERY.md` before using it.
+The application uses `America/New_York`. `STORE_NAME` (optional PDF heading), `DJANGO_DB_PATH`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` can be supplied through the environment. The default debug setting and development secret are for local use only. Public deployment and host configuration have not been performed. An opt-in `configFiles.production` configuration now requires a strong secret and explicit hosts, forces DEBUG off, and enables HTTPS/secure cookies. See `docs/DELIVERY.md` before using it.
 
-Browser screenshots and desktop/tablet/phone visual acceptance remain pending because the browser runtime had no connected browser. Responsive CSS and server-rendered pages have automated coverage, which is not a substitute for visual testing. Midnight handling and store-hour boundaries have automated acceptance coverage in `core/test_clock.py`. The browser walkthrough remains pending.
+Browser screenshots and desktop/tablet/phone visual acceptance remain pending because the browser runtime had no connected browser. Responsive CSS and server-rendered pages have automated coverage, which is not a substitute for visual testing. Midnight handling and full-day boundaries have automated acceptance coverage in `core/test_clock.py`. The browser walkthrough remains pending.
 
 The project retains one database, `db.sqlite3`, for development and manual testing. On September 6, the three backup/verification/browser-test database copies under `.artifacts/` were removed at the user's request; the root database and its data were retained. Follow `docs/BROWSER_ACCEPTANCE.md` to test against that database. The optional migration-verification script creates a separate copy when explicitly run; it is not part of manual-test startup. Do not commit databases or real employee data. The user will clear test data before hosting. No Git commit, push, or deployment was performed during this implementation session.

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Employee Management</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
+    <link rel="stylesheet" href="{% static 'core/site.css' %}?v=20261025-secondary-buttons-1">
 </head>
 <body>
     <header class="site-header">
@@ -46,7 +46,23 @@
                             <td>{{ employee.display_name }}</td>
                             <td>{{ employee.get_role_display }}</td>
                             <td>{% if employee.user.is_active %}Active{% else %}Inactive{% endif %}</td>
-                            <td>{% if employee.user.is_superuser and not user.is_superuser %}Superuser only{% elif user.employeeprofile.is_general_manager %}<a href="{% url 'edit_employee' employee.user.id %}">Edit</a>{% if employee.user != user %} · {% if employee.user.is_active %}<a href="{% url 'account_action' employee.user.id 'deactivate' %}">Deactivate</a> · {% endif %}<a href="{% url 'account_action' employee.user.id 'delete' %}">Delete</a>{% endif %}{% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}<a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>{% else %}General manager only{% endif %}</td>
+                            <td>
+                                {% if employee.user.is_superuser and not user.is_superuser %}
+                                    Superuser only
+                                {% elif user.employeeprofile.is_general_manager %}
+                                    <a href="{% url 'edit_employee' employee.user.id %}">Edit</a> ·
+                                    {% if employee.user != user %}
+                                        <a href="{% url 'reset_employee_password' employee.user.id %}" aria-label="Reset password for {{ employee.user.username }}">Reset Password</a> ·
+                                        <a href="{% url 'delete_employee' employee.user.id %}">Delete</a>
+                                    {% else %}
+                                        <a href="{% url 'password_change' %}">Change Password</a>
+                                    {% endif %}
+                                {% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}
+                                    <a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>
+                                {% else %}
+                                    General manager only
+                                {% endif %}
+                            </td>
                         </tr>
                     {% empty %}
                         <tr>

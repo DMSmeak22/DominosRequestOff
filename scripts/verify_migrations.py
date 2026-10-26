@@ -14,6 +14,9 @@ if output.exists():
     raise SystemExit("Verification copy already exists; choose a new output name before rerunning.")
 
 
+# Fingerprint ordered business-table values for migration preservation checks.
+# Inputs: connection: open SQLite connection; table: trusted table name; columns: trusted column names; table must have id.
+# Output: Returns (row count, SHA-256 hex digest) from rows ordered by id; reads data without changing the table.
 def digest(connection, table, columns):
     rows = connection.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in columns)} FROM "{table}" ORDER BY id').fetchall()
     return len(rows), hashlib.sha256(repr(rows).encode()).hexdigest()

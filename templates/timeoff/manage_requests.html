@@ -4,7 +4,7 @@
 {% block heading %}Time-Off Request Queue{% endblock %}
 {% block content %}
 {% if conflicts %}<section class="panel"><h2>Schedule corrections needed</h2><p>Approved time off overlaps these assignments. Update the draft and republish to correct the employee schedule.</p><ul>{% for item in conflicts %}<li>{{ item.label }}: {{ item.employee.display_name }} · {{ item.shift.shift_date }} {{ item.shift.start_time|time:'g:i A' }}–{{ item.shift.end_time|end_clock }} · <a href="{% url 'scheduling:builder' %}?week_start={{ item.shift.schedule.week_start|date:'Y-m-d' }}">Open week</a></li>{% endfor %}</ul></section>{% endif %}
-<section class="panel section-gap"><h2>Pending Requests</h2>{% include 'timeoff/request_rows.html' with items=pending_requests pending=True %}</section>
+{% if can_review_requests %}<section class="panel section-gap"><h2>Pending Requests</h2>{% include 'timeoff/request_rows.html' with items=pending_requests pending=True %}</section>{% endif %}
 <section class="panel section-gap"><h2>Approved</h2>{% include 'timeoff/request_rows.html' with items=approved_requests pending=False %}</section>
 <section class="panel section-gap"><h2>Denied</h2>{% include 'timeoff/request_rows.html' with items=denied_requests pending=False %}</section>
 {% endblock %}

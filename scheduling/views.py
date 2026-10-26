@@ -18,17 +18,23 @@ from availability.models import Availability
 from timeoff.models import TimeOffRequest
 from .forms import CoverageSlotForm, StaffingTemplateForm
 from .models import CoverageSlot, PublishedShift, ScheduledShift, WeeklySchedule, StaffingTemplateBlock
-from .services import apply_staffing_template, coverage_report, generate_schedule, hours_report, mark_changed, publish_schedule
+from .services import apply_staffing_template, coverage_report, generate_schedule, group_coverage_gaps, hours_report, mark_changed, publish_schedule
 
 DAY_ORDER = Availability.DAY_CHOICES
 ROLE_GROUPS = [('Managers', ['assistant_man', 'gen_man']), ('Insiders', ['insider', 'shift_lead']), ('Drivers', ['driver'])]
 
 
+# Normalize a supplied calendar date to its Monday week start.
+# Inputs: raw_value: optional YYYY-MM-DD string; missing values use the Django local date.
+# Output: Returns datetime.date for Monday; raises ValueError for malformed dates.
 def _start_of_week(raw_value=None):
     parsed = datetime.strptime(raw_value, '%Y-%m-%d').date() if raw_value else timezone.localdate()
     return parsed - timedelta(days=parsed.weekday())
 
 
+# Parse editor clock text in the supported 24-hour or AM/PM formats.
+# Inputs: value: time string; surrounding whitespace and periods in AM/PM are normalized.
+# Output: Returns datetime.time or raises ValueError when no supported format matches.
 def _parse_time_value(value):
     normalized = value.strip().lower().replace('.', '')
     for fmt in ('%H:%M', '%I:%M%p', '%I:%M %p'):
@@ -39,6 +45,9 @@ def _parse_time_value(value):
     raise ValueError('Use a valid time with AM or PM.')
 
 
+# Display the permitted published shifts for a selected week.
+# Inputs: request: authenticated GET; optional week_start and scope=all; all-staff scope requires a manager profile.
+# Output: Returns schedule HTML grouped by day, or redirects with an error for an invalid week.
 @login_required
 @require_http_methods(['GET'])
 def employee_schedule_view(request):
@@ -52,11 +61,17 @@ def employee_schedule_view(request):
     all_staff = request.user.employeeprofile.is_manager and request.GET.get('scope') == 'all'
     if not all_staff:
         shifts = shifts.filter(employee=request.user.employeeprofile)
+    # Order visible published shifts by calendar date, start time, and employee identifier.
+    # Inputs: Sort-key callback takes s: PublishedShift with schedule and employee loaded.
+    # Output: Callback returns (shift_date, start_time, employee_id); the enclosing call produces the ordered display list.
     shifts = sorted(shifts, key=lambda s: (s.shift_date, s.start_time, s.employee.employee_id))
     days = [{'date': week + timedelta(days=i), 'label': label, 'shifts': [s for s in shifts if s.day == key]} for i, (key, label) in enumerate(DAY_ORDER)]
     return render(request, 'scheduling/employee_schedule.html', {'schedule': schedule, 'selected_week': week, 'previous_week': week - timedelta(days=7), 'next_week': week + timedelta(days=7), 'shifts': shifts, 'days': days, 'all_staff': all_staff})
 
 
+# Download a published week PDF within the requesting user visibility.
+# Inputs: request: authenticated GET with optional week_start; managers receive the team, other employees only their own rows.
+# Output: Returns a private PDF attachment; raises Http404 for an invalid or unpublished week.
 @login_required
 @require_http_methods(['GET'])
 def published_schedule_pdf(request):
@@ -80,6 +95,9 @@ def published_schedule_pdf(request):
     return response
 
 
+# Replace and validate the complete saved draft from editor JSON.
+# Inputs: schedule: locked saved week; employees: allowed profiles; raw: JSON shift list, at most 2000 entries; requires an atomic caller.
+# Output: Returns None; replaces shifts and advances revision; raises ValidationError so the caller rolls back all changes on failure.
 def _save_shifts(schedule, employees, raw):
     try:
         data = json.loads(raw)
@@ -90,6 +108,7 @@ def _save_shifts(schedule, employees, raw):
     old = {s.pk: s for s in schedule.shifts.all()}
     allowed = {e.pk: e for e in employees}
     seen = set()
+    saved_shifts = []
     # Atomic caller rolls this back in full if any replacement fails validation.
     schedule.shifts.all().delete()
     for entry in data:
@@ -110,13 +129,43 @@ def _save_shifts(schedule, employees, raw):
             reason = entry.get('override_reason', '').strip()
             unchanged = prior and (prior.employee_id, prior.day, prior.start_time, prior.end_time, prior.position, prior.manager_coverage, prior.override_reason) == (employee.pk, entry['day'], start, end, position, manager_coverage, reason)
             shift = ScheduledShift(pk=pk, schedule=schedule, employee=employee, day=entry['day'], start_time=start, end_time=end, position=position, manager_coverage=manager_coverage, override_reason=reason, source=prior.source if unchanged else 'manual')
-            shift.full_clean()
             shift.save()
+            saved_shifts.append(shift)
         except (KeyError, TypeError, AttributeError, ValueError) as exc:
             raise ValidationError('Invalid shift data. Every shift needs an employee, day, position and valid times.') from exc
+    # Validate the complete final draft, including both sides of overlaps and
+    # weekly totals. The caller rolls back every write if validation fails.
+    for shift in saved_shifts:
+        try:
+            shift.full_clean()
+        except ValidationError as exc:
+            raise ValidationError(f"{shift.employee.display_name} · {shift.get_day_display()} {shift.start_time:%I:%M %p}–{shift.end_time:%I:%M %p}: {'; '.join(exc.messages)}") from exc
     mark_changed(schedule)
 
 
+# Decode unsaved editor entries into minute-based display data.
+# Inputs: raw: JSON shift list, at most 2000 entries; employees: allowed profiles; entries require known employee/day and parseable times.
+# Output: Returns copied entry dictionaries with numeric start/end minutes; raises ValidationError on bad input; performs no writes.
+def _preview_shifts(raw, employees):
+    """Decode editor state without saving other days or validating conflicts."""
+    try:
+        candidate = json.loads(raw)
+        if not isinstance(candidate, list) or len(candidate) > 2000:
+            raise ValueError
+        allowed = {employee.pk for employee in employees}
+        converted = []
+        for entry in candidate:
+            if entry['employee'] not in allowed or entry['day'] not in dict(DAY_ORDER):
+                raise ValueError
+            converted.append({**entry, 'start': float(clock_seconds(_parse_time_value(entry['start'])) / 60), 'end': float(clock_seconds(_parse_time_value(entry['end']), end=True) / 60)})
+        return converted
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise ValidationError('Invalid preview data. The selected day was not cleared.') from exc
+
+
+# Render weekly drafts and process authorized builder, staffing, and publication actions.
+# Inputs: request: manager GET/POST; selected week, revision, action, and action-specific fields; only General Managers may POST.
+# Output: Returns builder HTML or a redirect with messages; mutations lock/check revisions and preserve valid previews after save errors.
 @login_required
 @manager_required
 @require_http_methods(['GET', 'POST'])
@@ -149,18 +198,25 @@ def schedule_builder_view(request):
                         # Keep well-formed slider input on validation errors, but never
                         # restore an obsolete draft after a revision conflict.
                         try:
-                            candidate = json.loads(request.POST.get('shifts', ''))
-                            if isinstance(candidate, list) and len(candidate) <= 2000:
-                                converted = []
-                                for entry in candidate:
-                                    if entry['employee'] not in {e.pk for e in employees} or entry['day'] not in dict(DAY_ORDER):
-                                        raise ValueError
-                                    converted.append({**entry, 'start': float(clock_seconds(_parse_time_value(entry['start'])) / 60), 'end': float(clock_seconds(_parse_time_value(entry['end']), end=True) / 60)})
-                                unsaved_entries = converted
-                        except (ValueError, TypeError, KeyError, AttributeError):
+                            unsaved_entries = _preview_shifts(request.POST.get('shifts', ''), employees)
+                        except ValidationError:
                             pass
                         raise
                     messages.success(request, 'Draft saved. Publish when ready to share.')
+                elif action == 'clear_day':
+                    day = request.POST.get('day')
+                    if day not in dict(DAY_ORDER):
+                        raise ValidationError('Choose a valid day to clear.')
+                    if request.POST.get('preview_shifts'):
+                        preview = _preview_shifts(request.POST['preview_shifts'], employees)
+                        unsaved_entries = [entry for entry in preview if entry['day'] != day]
+                    count, _ = schedule.shifts.filter(day=day).delete()
+                    mark_changed(schedule)
+                    messages.success(request, f'{dict(DAY_ORDER)[day]} cleared: {count} saved draft shifts removed, along with any preview shifts for that day. Staffing requirements and published shifts retained.')
+                elif action == 'clear_schedule':
+                    count, _ = schedule.shifts.all().delete()
+                    mark_changed(schedule)
+                    messages.success(request, f'Week of {week}: draft cleared. {count} saved shifts removed. Staffing requirements and published shifts retained.')
                 elif action == 'publish':
                     publish_schedule(schedule)
                     messages.success(request, 'Schedule published. Employees can now see this version.')
@@ -198,7 +254,9 @@ def schedule_builder_view(request):
                     mark_changed(schedule)
                 else:
                     raise ValidationError('Unknown schedule action.')
-            return redirect(f'{request.path}?week_start={week.isoformat()}')
+            if unsaved_entries is None:
+                selected_day = f'&day={request.POST["day"]}' if action == 'clear_day' else ''
+                return redirect(f'{request.path}?week_start={week.isoformat()}{selected_day}')
         except (ValidationError, ValueError) as exc:
             messages.error(request, '; '.join(exc.messages) if isinstance(exc, ValidationError) else str(exc))
             schedule = WeeklySchedule.objects.filter(week_start=week).first()
@@ -211,6 +269,12 @@ def schedule_builder_view(request):
     requests = list(TimeOffRequest.objects.filter(employee__in=employees, status__in=['pending', 'approved'], date_requested__lte=week + timedelta(days=6)).filter(Q(end_date__gte=week) | Q(end_date__isnull=True, date_requested__gte=week)))
     editor_data = {'days': [{'key': key, 'label': label, 'date': str(week + timedelta(days=i))} for i, (key, label) in enumerate(DAY_ORDER)], 'employees': [], 'shifts': [{'id': s.pk, 'employee': s.employee_id, 'day': s.day, 'start': float(clock_seconds(s.start_time) / 60), 'end': float(clock_seconds(s.end_time, end=True) / 60), 'position': s.position, 'manager_coverage': s.manager_coverage, 'override_reason': s.override_reason} for s in existing]}
     editor_data['savedShifts'] = editor_data['shifts']
+    selected_day = request.POST.get('day') if request.POST.get('action') == 'clear_day' else request.GET.get('day')
+    editor_data['selectedDay'] = selected_day if selected_day in dict(DAY_ORDER) else 'monday'
+    if unsaved_entries == editor_data['savedShifts']:
+        unsaved_entries = None
+    if unsaved_entries is not None and request.POST.get('action') == 'clear_day':
+        messages.info(request, 'Unsaved edits on other days are retained in the preview. Save Draft to keep them.')
     editor_data['unsaved'] = unsaved_entries is not None
     if unsaved_entries is not None:
         editor_data['shifts'] = unsaved_entries
@@ -220,4 +284,21 @@ def schedule_builder_view(request):
             item = availability.get((employee.pk, day))
             availability_data[day] = {'available': bool(item and item.is_available and item.start_time is not None and item.end_time is not None), 'start': float(clock_seconds(item.start_time) / 60) if item and item.start_time is not None else None, 'end': float(clock_seconds(item.end_time, end=True) / 60) if item and item.end_time is not None else None}
         editor_data['employees'].append({'id': employee.pk, 'name': employee.display_name, 'role': employee.get_role_display(), 'positions': employee.qualified_positions, 'defaultPosition': employee.default_position, 'manager': employee.is_manager, 'active': bool(employee.user_id and employee.user.is_active), 'requested': employee.requested_hours, 'minimum': employee.minimum_hours, 'target': employee.target_hours, 'maximum': employee.maximum_hours, 'availability': availability_data, 'requests': [{'startDate': str(item.date_requested), 'endDate': str(item.end_date or item.date_requested), 'status': item.status, 'label': item.period_label, 'start': 0 if item.full_day else float(clock_seconds(item.start_time) / 60), 'end': 1440 if item.full_day else float(clock_seconds(item.end_time, end=True) / 60)} for item in requests if item.employee_id == employee.pk]})
-    return render(request, 'scheduling/builder.html', {'can_edit': can_edit, 'editor_data': editor_data, 'selected_week': week, 'schedule': schedule, 'revision': schedule.revision if schedule else 0, 'day_order': DAY_ORDER, 'draft_shifts': existing, 'coverage_form': coverage_form, 'template_form': template_form, 'template_blocks': StaffingTemplateBlock.objects.all(), 'weekly_blocks': schedule.coverage_slots.all() if schedule else [], 'coverage_rows': coverage_report(schedule) if schedule else [], 'hour_rows': hours_report(schedule)})
+    template_blocks = list(StaffingTemplateBlock.objects.all())
+    weekly_blocks = list(schedule.coverage_slots.all()) if schedule else []
+    coverage_rows = coverage_report(schedule) if schedule else []
+    hour_rows = hours_report(schedule)
+    return render(request, 'scheduling/builder.html', {
+        'can_edit': can_edit, 'editor_data': editor_data, 'selected_week': week,
+        'schedule': schedule, 'revision': schedule.revision if schedule else 0,
+        'day_order': DAY_ORDER, 'draft_shifts': existing,
+        'coverage_form': coverage_form, 'template_form': template_form,
+        'template_blocks': template_blocks, 'weekly_blocks': weekly_blocks,
+        'coverage_rows': coverage_rows,
+        'coverage_gaps': group_coverage_gaps(coverage_rows),
+        'hour_rows': hour_rows,
+        'below_target_count': sum(row['below_target'] for row in hour_rows),
+        'over_maximum_count': sum(row['hours'] > row['employee'].maximum_hours for row in hour_rows),
+        'template_open': bool(template_form.instance.pk or template_form.is_bound),
+        'requirements_open': bool(coverage_form.instance.pk or coverage_form.is_bound),
+    })

@@ -25,5 +25,8 @@ class Availability(models.Model):
         ordering = ["employee", "day"]
         db_table = "accounts_availability"
 
+    # Build a readable employee/day availability label.
+    # Inputs: self: Availability with a linked employee and day key.
+    # Output: Returns the employee display name and weekday as a string.
     def __str__(self):
         return f"{self.employee.display_name} - {self.day}"

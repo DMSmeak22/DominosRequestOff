@@ -10,6 +10,9 @@ from .forms import AvailabilityForm
 from .models import Availability
 
 
+# Provide the canonical weekday order used by availability forms.
+# Inputs: No arguments or database access required.
+# Output: Returns a list of lowercase weekday keys from monday through sunday.
 def _availability_days():
     return [
         "monday",
@@ -22,6 +25,9 @@ def _availability_days():
     ]
 
 
+# Display and save the signed-in employee seven daily availability forms.
+# Inputs: request: authenticated HttpRequest with an EmployeeProfile; POST fields use weekday prefixes.
+# Output: Returns form HTML or a success redirect after atomically saving all seven valid forms.
 @login_required
 def availability_view(request):
     profile = request.user.employeeprofile
@@ -60,6 +66,9 @@ def availability_view(request):
     return render(request, "availability/availability.html", {"day_forms": day_forms})
 
 
+# Display the staff weekly availability matrix to managers.
+# Inputs: request: authenticated manager HttpRequest; optional employee_type query parameter filters roles.
+# Output: Returns overview HTML with active employees, Monday-Sunday availability, and filter options.
 @login_required
 @manager_required
 def availability_overview_view(request):

@@ -94,9 +94,14 @@ a:hover {
     font: inherit;
 }
 
-.site-nav a.secondary,
-.site-nav button.secondary,
 .button.secondary {
+    background: #e5edf4;
+    color: #14212b;
+    border-color: #a7bac9;
+}
+
+.site-nav a.secondary,
+.site-nav button.secondary {
     background: rgba(255, 255, 255, 0.12);
     color: #fff;
     border-color: rgba(255, 255, 255, 0.4);
@@ -109,9 +114,12 @@ a:hover {
     text-decoration: none;
 }
 
-.site-nav a.secondary:hover,
-.site-nav button.secondary:hover,
 .button.secondary:hover {
+    background: #d4e3ef;
+}
+
+.site-nav a.secondary:hover,
+.site-nav button.secondary:hover {
     background: rgba(255, 255, 255, 0.22);
 }
 
@@ -360,8 +368,6 @@ legend {
 input[type="checkbox"] { width: auto; align-self: flex-start; }
 .errorlist, .message.warning { color: #8c2032; }
 .message.warning { background: #fff3dc; border-color: #cda756; }
-.panel .button.secondary { background: #e5edf4; color: #14212b; border-color: #a7bac9; }
-.panel .button.secondary:hover { background: #d4e3ef; }
 .week-navigation { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-bottom: 1rem; }
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .65rem; }
 .calendar-day { padding: .9rem; overflow-wrap: anywhere; }

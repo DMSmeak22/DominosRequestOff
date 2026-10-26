@@ -13,6 +13,8 @@ ALLOWED_HOSTS = [host for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,1
 # Application definition
 
 INSTALLED_APPS = [
+    # Project commands override Django's createsuperuser validation bypass.
+    'accounts',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -22,7 +24,6 @@ INSTALLED_APPS = [
 
     #my apps
     'core',
-    'accounts',
     'availability',
     'timeoff',
     'scheduling',
@@ -73,19 +74,24 @@ DATABASES = {
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
+    {'NAME': 'accounts.password_validation.PasswordLengthValidator'},
+    {'NAME': 'accounts.password_validation.PasswordBlocklistValidator'},
 ]
+
+# Bundled owner-supplied NCSC list; deployments may select a replacement UTF-8 file.
+PASSWORD_BLOCKLIST_PATH = os.getenv(
+    'DJANGO_PASSWORD_BLOCKLIST_PATH',
+    str(BASE_DIR / 'accounts' / 'data' / '100k-most-used-passwords-NCSC.txt'),
+)
+AUTHENTICATION_BACKENDS = ['accounts.backends.RateLimitedModelBackend']
+LOGIN_FAILURE_LIMIT = 5
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+# A higher source limit accommodates employees sharing the store's network.
+LOGIN_SOURCE_FAILURE_LIMIT = 30
+LOGIN_SOURCE_WINDOW_SECONDS = 15 * 60
+
+# Acquire SQLite's write lock before reading/updating authentication counters.
+DATABASES['default']['OPTIONS'] = {'transaction_mode': 'IMMEDIATE', 'timeout': 20}
 
 
 # Internationalization

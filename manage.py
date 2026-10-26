@@ -4,6 +4,9 @@ import os
 import sys
 
 
+# Run the requested Django management command.
+# Inputs: No arguments; reads sys.argv and defaults DJANGO_SETTINGS_MODULE to configFiles.settings.
+# Output: Returns None; command output and side effects depend on the command; raises ImportError if Django is unavailable.
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'configFiles.settings')

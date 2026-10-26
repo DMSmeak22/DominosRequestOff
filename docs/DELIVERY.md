@@ -4,17 +4,25 @@ The capstone currently runs locally with SQLite. Public hosting is outside the c
 
 ## Local delivery
 
-Follow README.md for Python dependencies, migrations, initial general-manager setup, role permissions, and scheduling workflow. The current inventory and remaining plan are in `IMPLEMENTATION_STATUS.md`. In the development checkout with the locally retained test suites and Node manifests, install `requirements-dev.txt`, then run the Django suite and development-only editor tests:
+Follow [README.md](../README.md) for Python dependencies, migrations, initial General Manager setup, and role permissions. Deliver [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) to store users and [IT_DOCUMENTATION.md](IT_DOCUMENTATION.md) to the maintainer. The current inventory and remaining plan are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Install `requirements-dev.txt`, then run the available Django checks and tests:
 
 ```powershell
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py test --noinput
-npm.cmd ci --ignore-scripts
-npm.cmd test
 ```
 
-Node.js 22.18 or newer is used for editor tests. Node and jsdom are development tools only; production serves the plain JavaScript files through Django's static assets. The local dependency lockfile records tested JavaScript dependency versions. The full tests and Node manifests are excluded from Git under the existing local-only policy, so a fresh clone cannot reproduce the complete 105/13 test runs. A future CI setup requires an explicit decision about publishing those files. Every clone can run Django system and migration checks.
+On macOS/Linux use `.venv/bin/python` in place of the PowerShell interpreter path. The latest local run passed 69 Django tests, including 23 account tests. Where the locally retained editor regression file exists and Node is installed, run it directly without npm dependencies:
 
-Complete the walkthrough in BROWSER_ACCEPTANCE.md on desktop, tablet, and phone. Client/instructor approval and actual screenshots remain required acceptance evidence.
+```sh
+node --test scripts/tests/editor-snapping.test.js
+```
+
+The six local editor checks passed during the October 25 documentation verification. Node is only a development verification tool; production serves plain JavaScript assets with no frontend build step. The historical 105 Django/13 editor test runs are not reproducible from the current checkout. Test files and Node manifests remain subject to the existing local Git exclusions, so record which tests the delivered checkout actually contains. Do not run `npm ci`/`npm test` unless the corresponding manifests and suite are available. Reproducible CI requires an explicit decision about publishing excluded files.
+
+The delivered account workflow includes the standalone Forgot password? help page, GM password resets, and deletion-only account removal. Employee Management shows **Edit · Reset Password · Delete** with matching text-link styles; the actor's own row uses Change Password. Deactivation/reactivation controls and the deactivation endpoint are removed. Existing inactive flags and archived history are preserved, and these workflow changes require no database migration. Supply the store URL, General Manager contact, and IT escalation channel in the user guide before rollout.
+
+Targeted Chrome verification completed for the account-action layout and reset-form navigation; it did not change a live password or delete a live account. Complete the broader walkthrough in [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) on desktop, tablet, and phone. Client/instructor approval, remaining screenshots, and physical-device checks are still pending.
 
 ## Opt-in deployment settings
 
@@ -31,4 +39,4 @@ HSTS defaults to one hour. Subdomain coverage and preload default off because th
 
 Before releasing, back up persistent data, validate migrations on a copy, run `manage.py check --deploy --settings=configFiles.production`, apply migrations, and run `manage.py collectstatic --noinput --settings=configFiles.production`. Configure a production WSGI/ASGI server and HTTPS/static-file serving on the selected host; `runserver` is for development. A host/server has not been selected or configured in this work.
 
-After any future deployment, verify HTTPS/host handling, login/logout, CSRF-protected forms, employee and assistant permissions, generation, explicit publication, midnight closing, static files, and persistence across a restart. Verify backup restoration and repeat device acceptance against the actual deployed URL. A local check is not evidence of a deployed application passing these steps.
+After any future deployment, verify HTTPS/host handling, login/logout, the separate password-help page, authorized GM resets, confirmed deletion/history, rejected former deactivation URLs, CSRF-protected forms, employee and assistant permissions, generation, explicit publication, midnight closing, static files, and persistence across a restart. Verify backup restoration and repeat device acceptance against the actual deployed URL. A local check is not evidence of a deployed application passing these steps.

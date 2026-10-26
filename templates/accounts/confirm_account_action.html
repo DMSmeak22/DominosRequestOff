@@ -1,6 +1,7 @@
 {% extends 'core/layout.html' %}
-{% block heading %}{{ action|title }} account{% endblock %}
+{% block title %}Delete account{% endblock %}
+{% block heading %}Delete account{% endblock %}
 {% block content %}<section class="panel compact-form"><h2>ARE YOU SURE?</h2>
-<p>{{ action|title }} <strong>{{ target.username }}</strong> ({{ target.employeeprofile.display_name }})?</p>
-{% if action == 'delete' %}<p>This permanently deletes the login account and its time-clock credentials. The employee's archived name, profile, availability, {{ draft_count }} draft shifts, {{ published_count }} published shifts, and {{ request_count }} requests remain for history. Review attribution to this login is cleared. Draft assignments must be reassigned before republishing. This cannot be undone.</p>{% else %}<p>The account will be unable to sign in. All records and credentials remain; a General Manager can reactivate it.</p>{% endif %}
-<form method="post" class="stack-form">{% csrf_token %}<label for="confirmation">Type {{ target.username }} to confirm</label><input id="confirmation" name="confirmation" required autocomplete="off"><button class="button">{{ action|title }} account</button><a href="{% url 'employee_management' %}">Cancel</a></form></section>{% endblock %}
+<p>Delete <strong>{{ target.username }}</strong> ({{ target.employeeprofile.display_name }})?</p>
+<p>This permanently deletes the login account and its time-clock credentials. The employee's archived name, profile, availability, {{ draft_count }} draft shifts, {{ published_count }} published shifts, and {{ request_count }} requests remain for history. Review attribution to this login is cleared. Draft assignments must be reassigned before republishing. This cannot be undone.</p>
+<form method="post" class="stack-form">{% csrf_token %}<label for="confirmation">Type {{ target.username }} to confirm</label><input id="confirmation" name="confirmation" required autocomplete="off"><button class="button">Delete account</button><a href="{% url 'employee_management' %}">Cancel</a></form></section>{% endblock %}

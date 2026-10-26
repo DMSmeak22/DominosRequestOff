@@ -15,6 +15,9 @@ from .forms import TimeOffRequestForm
 from .models import TimeOffRequest
 
 
+# Display personal requests and submit a new pending time-off request.
+# Inputs: request: authenticated employee HttpRequest; POST contains request dates/times, reason, and acknowledgment.
+# Output: Returns request-list/form HTML or a success redirect; locks the employee and validates before inserting.
 @login_required
 def request_off_view(request):
     profile = request.user.employeeprofile
@@ -41,12 +44,16 @@ def request_off_view(request):
     return render(request, "timeoff/request_off.html", {"form": form, "requests": requests})
 
 
+# Display staff request decisions and General Manager review information.
+# Inputs: request: authenticated manager HttpRequest; needs the actor EmployeeProfile and staff request records.
+# Output: Returns review HTML; General Managers also receive pending requests, reasons, and approved-request shift conflicts.
 @login_required
 @manager_required
 def manage_requests_view(request):
     profile = request.user.employeeprofile
-    pending_requests = TimeOffRequest.objects.select_related("employee", "employee__user").filter(status="pending")
-    processed_requests = TimeOffRequest.objects.select_related("employee", "employee__user").exclude(status="pending")
+    requests = TimeOffRequest.objects.select_related("employee", "employee__user")
+    pending_requests = requests.filter(status="pending") if profile.is_general_manager else requests.none()
+    processed_requests = requests.filter(status__in=["approved", "denied"])
     conflicts = []
     if profile.is_general_manager:
         from scheduling.models import ScheduledShift, PublishedShift
@@ -72,6 +79,9 @@ def manage_requests_view(request):
     )
 
 
+# Record a General Manager decision and review metadata on a time-off request.
+# Inputs: request: General Manager POST with optional denial_reason; request_id: request primary key; status: approved or denied.
+# Output: Returns a review-page redirect with messages; saves status/reviewer/time after validation under a row lock.
 @login_required
 @general_manager_required
 @require_POST

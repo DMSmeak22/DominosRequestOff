@@ -1,6 +1,8 @@
 # Domino's Employee Availability and Schedule Builder
 
-Django capstone application for employee availability, time-off review, reusable staffing templates, and weekly schedule publication. Features include Shift Leads, read-only Assistant Manager drafts, full-day sliders, hashed clock PINs, retained account history, and published schedule PDFs. See [the current implementation status and remaining plan](docs/IMPLEMENTATION_STATUS.md) for the October 23, 2026 codebase review, and [the September implementation report](docs/IMPROVEMENTS_2026-09-22.md) for historical decisions. Browser visual acceptance remains pending.
+Django capstone application for employee availability, time-off review, reusable staffing templates, and weekly schedule publication. Features include Shift Leads, read-only Assistant Manager drafts, full-day sliders, hashed clock PINs, retained account history, and published schedule PDFs. See [the current implementation status and remaining plan](docs/IMPLEMENTATION_STATUS.md) for the October 25, 2026 update, and [the September implementation report](docs/IMPROVEMENTS_2026-09-22.md) for historical decisions. Browser visual acceptance remains pending.
+
+Use [USER_DOCUMENTATION.md](docs/USER_DOCUMENTATION.md) for website instructions and account support, and [IT_DOCUMENTATION.md](docs/IT_DOCUMENTATION.md) for setup, recovery, troubleshooting, and maintenance.
 
 ## Local setup
 
@@ -17,9 +19,11 @@ Existing installations should reuse their virtual environment. Before upgrading 
 
 For a fresh database, create a Django superuser with `manage.py createsuperuser`. Its employee profile is created automatically; use Django admin to set that profile's role to General Manager, then use the application's manager pages for scheduling and account workflows. Application roles and Django staff/superuser flags are separate.
 
+Website passwords require **15–64 characters** with no character-composition rules. Five incorrect attempts lock the account for 15 minutes; a successful sign-in resets its failure count. App/admin sign-in share persistent protection, with additional source throttling. The supplied `100k-most-used-passwords-NCSC.txt` is bundled and enabled as the default password blocklist. See [PASSWORD_POLICY.md](docs/PASSWORD_POLICY.md) for recovery, configuration, and the requested fresh test-database setup.
+
 ## Verification
 
-The complete regression suites and Node package manifests are kept locally under the repository's existing exclusion policy. The results below describe this development checkout; a fresh GitHub clone does not contain the full suites. Install `requirements-dev.txt` to run the local PDF assertions. System and migration checks are available in every clone.
+The available suite passes **95 Django tests** as of October 25, 2026, including password-policy, the supplied blocklist, and login-protection coverage. Install `requirements-dev.txt` to run the PDF assertions. Tests run against a separate in-memory database. System and migration checks are available in every clone.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py test
@@ -27,20 +31,13 @@ The complete regression suites and Node package manifests are kept locally under
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 ```
 
-`core/test_milestones.py` covers integrated permissions, availability, time off, publication privacy, coverage, and generation. `core/test_migrations.py` exercises the old-to-new date and publication backfills. Other app test modules retain and update the original regression coverage.
+`accounts/tests.py` covers password help/reset permissions, password validation and sessions, confirmed deletion/history, and removal of account-status controls. `scheduling/tests.py` covers generation, coverage qualifications, manager overrides, draft actions, publication and PDF privacy. `timeoff/tests.py` checks assistant staff-request restrictions, personal request access and review permissions. `core/tests.py` covers dashboard query limits, personal shifts, publication updates and role-specific pending counts.
 
-Editor development checks (Node.js 22.18 or newer):
-
-```powershell
-npm.cmd ci --ignore-scripts
-npm.cmd test
-```
-
-Run the Django suite first to generate the fictional Django-rendered HTML fixture for the editor integration test. Editor tests use jsdom and do not establish visual browser/device acceptance. No Node build step is needed to run the Django app.
-
-Verification rerun October 23, 2026: **105 Django tests and 13 editor tests pass**. See `docs/IMPLEMENTATION_STATUS.md` for the current feature inventory and remaining plan, and `docs/DELIVERY.md` for optional deployment settings and checks.
+The October 23 report records 105 Django tests and 13 editor tests from an earlier development checkout. The full historical suites and Node manifests are absent here, so those results cannot be reproduced from this checkout. The existing Git exclusions keep most tests and Node manifests local; a fresh clone may contain fewer tests. No Node build step is needed to run the app. Browser/device acceptance remains separate from automated tests. See `docs/IMPLEMENTATION_STATUS.md` for current evidence and `docs/DELIVERY.md` for optional deployment settings.
 
 ## Permissions
+
+The login page's **Forgot password?** button opens a separate help page directing employees to their General Manager. General Managers use **Edit · Reset Password · Delete** in Employee Management; Reset Password and Delete are matching text links. Their own row uses **Change Password**. Account deactivation/reactivation controls are removed. Deletion still requires exact-username confirmation, retains archived business history, and enforces administrator protections.
 
 | Action | Employee | Assistant manager | General manager |
 | --- | --- | --- | --- |
@@ -50,26 +47,30 @@ Verification rerun October 23, 2026: **105 Django tests and 13 editor tests pass
 | View all published staff schedules | No | Yes | Yes |
 | View active-staff availability overview | No | Yes | Yes |
 | Edit ordinary employee contact/details | No | Yes | Yes |
-| Create/deactivate/delete accounts, clock credentials, roles/hour limits | No | No | Yes |
+| Create/delete accounts, reset employee passwords, clock credentials, roles/hour limits | No | No | Yes |
 | View unpublished schedules and weekly hours | No | Yes | Yes |
 | Edit manager accounts | No | No | Yes |
-| View request names/dates | Own only | Yes | Yes |
-| View other employees' request reasons or approve/deny | No | No | Yes |
+| View approved/denied staff request names, dates and partial-day times | Own only | Yes | Yes |
+| View pending staff requests or their aggregate count | No | No | Yes |
+| View other employees' submitted/denial reasons or approve/deny | No | No | Yes |
 | Edit drafts, manage coverage, generate, publish | No | No | Yes |
 
 ## Scheduling workflow
 
+Dashboards show upcoming personal shifts and a current-week publication link. The full weekly calendar and shift list are on the Schedule page. The manager dashboard does not prepare an unused four-week schedule overview.
+
 1. Employees enter availability and requested weekly hours; the general manager sets minimum, target, and maximum hours.
 2. General manager opens Schedule Builder and selects a week.
-3. Use day tabs and draggable shift bars. Drag in 15-minute steps; use the side-panel sliders for exact minutes. Keyboard arrows move a bar; Shift adjusts the end, Alt the start, and Ctrl uses one-minute steps. Add/remove individual shifts, select each shift's position, then Save Draft. The weekly text editor has been removed.
-4. The name and side panel show **daily** hours, with saved versus live preview labels. Weekly totals remain at the bottom. Availability exceptions require a reason; approved time off, overlap, qualifications, and maximum hours cannot be overridden.
+3. Use day tabs and draggable shift bars. Dragging, side-panel sliders, and keyboard adjustments snap times to clock-aligned 15-minute increments. Keyboard arrows move a bar; Shift adjusts the end and Alt the start. Ctrl no longer enables one-minute adjustments. New/adjusted editor shifts last at least 15 minutes and start no earlier than 12:15 AM. Existing saved times remain unchanged until you adjust that shift. Add/remove individual shifts, select each shift's position, then Save Draft. The weekly text editor has been removed.
+4. The name and side panel show **daily** hours, with saved versus live preview labels. Weekly totals remain at the bottom. General Managers retain the final scheduling decision: a recorded reason permits manual exceptions to availability, approved time off, overlaps, or maximum weekly hours. Reasons remain saved on draft shifts for review. Saved exceptions count toward staffing coverage and can be published; each availability/time-off exception needs a reason on that shift. An override that creates an overlap or exceeds the weekly maximum also covers the affected previously saved shifts. Qualifications, active status, and valid times remain required. Automatic generation never applies overrides. Coverage checks reflect saved work; a failed save preserves the previous draft and keeps the attempted edits as an unsaved preview.
+   The builder groups Save Draft, Generate Draft, and Clear Chosen Day above the editor. Coverage gaps open near the top. Weekly Requirements, Reusable Staffing Template, and Weekly Hours are expandable sections with summaries; staffing sections show one weekday at a time, and add/edit forms expand when needed. Publish remains a separate final action. Assistant Managers can inspect weekly requirements and hours without editing controls.
 5. Configure reusable Monday-Sunday staffing blocks, then explicitly apply them to the selected week. Applying replaces only that week's requirements, never shifts. Date-specific exceptions are still available. Overlapping blocks add their staffing needs.
-6. Generate Draft fills shortages while preserving every saved manual and generated shift. Edited generated shifts become manual assignments. Review unfilled time periods and hour totals. Generation never publishes and is a deterministic heuristic, not an optimizer.
+6. Generate Draft provides a starting point for manager review, filling whole staffing blocks while preserving every saved manual and generated shift. An employee with any saved or newly generated shift on a day cannot receive another generated shift that day. Each saved employee/day can satisfy only one whole staffing requirement. Partially covered blocks are not split into new shifts; review reported unfilled blocks and hour totals, then make manual corrections or record justified overrides. These limits are intentional; a weighted optimizer is not part of the current scope. Edited generated shifts become manual assignments. Generation never publishes. Clear Schedule removes the selected week's entire saved draft and discards its unsaved previews, retaining staffing requirements, published shifts, and all other weeks. To rebuild a day, select its day tab and use Clear Chosen Day, which removes only that day's saved draft shifts and retains staffing requirements and published shifts. Clear Chosen Day also removes that day's preview shifts while retaining unsaved edits on other days; save those remaining edits separately.
 7. Publish Saved Draft validates assignments and atomically replaces the published snapshot. Draft edits remain private until republished. Managers can download the published team PDF; other employees can export only their own shifts.
 
 Every schedule write checks the rendered revision and General Manager permission on the server. Assistant Managers see only read-only draft tables and summaries. Unsaved edits guard other forms and navigation. Live checks are previews; server validation remains authoritative.
 
-Coverage is evaluated per time segment with additive demand, including overlapping blocks and split shifts. Existing role-based qualifications remain: Drivers cover Driver requirements; Insiders cover Insider requirements; Assistant/General Managers cover Manager requirements. Shift Leads may cover Insider or Shift Lead requirements according to their shift position. Manager coverage is an explicit shift flag, independent of the position title; Shift Leads cannot receive it. One employee cannot cover two simultaneous categories.
+Coverage is evaluated per time segment with additive demand, including overlapping blocks and split shifts. Reports and generation use the Employee Profile model's position qualifications. Insider requirements can be filled by Insiders, Shift Leads, Assistant Managers and General Managers assigned to the Insider position. Drivers cover Driver requirements. Shift Lead requirements can be filled by Shift Leads, Assistant Managers or General Managers assigned to that position. Manager coverage requires an Assistant or General Manager and is an explicit shift flag, independent of the position title; a shift counted as Manager does not also count as Insider or Shift Lead. One employee is counted once within each coverage period/category.
 
 ## Clock inputs and full-day scheduling
 
@@ -85,10 +86,12 @@ New migrations backfill existing shift positions from account roles, and publish
 
 Requests support inclusive date ranges and full or partial days. Partial-day times repeat on every included date. Adjacent nonoverlapping partial-day requests are allowed; overlapping active requests are rejected. Acknowledgment is required. Approved requests conflicting with existing draft or published shifts appear in the general manager's correction list. Correct the draft and republish; approval does not silently rewrite a published schedule.
 
+Assistant Managers see only approved/denied staff requests, including names, dates and partial-day times. Staff pending requests, the pending staff count, submitted reasons and denial explanations are hidden. Their own requests remain available through My Requests and the personal dashboard, including pending statuses and denial explanations. General Managers retain full request visibility and decision controls.
+
 ## Environment and delivery boundaries
 
 The application uses `America/New_York`. `STORE_NAME` (optional PDF heading), `DJANGO_DB_PATH`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` can be supplied through the environment. The default debug setting and development secret are for local use only. Public deployment and host configuration have not been performed. An opt-in `configFiles.production` configuration now requires a strong secret and explicit hosts, forces DEBUG off, and enables HTTPS/secure cookies. See `docs/DELIVERY.md` before using it.
 
-Browser screenshots and desktop/tablet/phone visual acceptance remain pending because the browser runtime had no connected browser. Responsive CSS and server-rendered pages have automated coverage, which is not a substitute for visual testing. Midnight handling and full-day boundaries have automated acceptance coverage in `core/test_clock.py`. The browser walkthrough remains pending.
+Targeted Chrome verification confirmed the account-action layout and reset-form navigation, with a screenshot at `.artifacts/browser-acceptance/account-actions-delete-only.jpg`. No live account was deleted or password changed during that check. The full desktop/tablet/phone walkthrough remains pending. Automated response/workflow checks and the targeted account-page check do not establish complete device acceptance. Follow [BROWSER_ACCEPTANCE.md](docs/BROWSER_ACCEPTANCE.md) for the current evidence and walkthrough.
 
 The project retains one database, `db.sqlite3`, for development and manual testing. On September 6, the three backup/verification/browser-test database copies under `.artifacts/` were removed at the user's request; the root database and its data were retained. Follow `docs/BROWSER_ACCEPTANCE.md` to test against that database. The optional migration-verification script creates a separate copy when explicitly run; it is not part of manual-test startup. Do not commit databases or real employee data. The user will clear test data before hosting. No Git commit, push, or deployment was performed during this implementation session.

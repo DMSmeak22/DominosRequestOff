@@ -5,6 +5,9 @@ from .models import EmployeeProfile
 from uuid import uuid4
 
 
+# Create the default employee profile for a newly saved user.
+# Inputs: sender: User model; instance: saved user; created: creation flag; **kwargs: signal metadata.
+# Output: Returns None; when created is True, inserts an insider profile with a unique employee ID.
 @receiver(post_save, sender=User)
 def create_employee_profile(sender, instance, created, **kwargs):
     if created:

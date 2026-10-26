@@ -16,6 +16,9 @@ from core.time_utils import (
 DAY_INDEX = {key: index for index, (key, _) in enumerate(Availability.DAY_CHOICES)}
 POSITION_CHOICES = [("driver", "Driver"), ("insider", "Insider"), ("shift_lead", "Shift Lead")]
 COVERAGE_CHOICES = POSITION_CHOICES + [("manager", "Manager")]
+TIME_OFF_CONFLICT = "Employee has approved time off on this date."
+OVERLAP_CONFLICT = "Employee already has an overlapping shift."
+MAXIMUM_HOURS_CONFLICT = "Shift exceeds the employee's maximum weekly hours."
 
 
 class WeeklySchedule(models.Model):
@@ -30,9 +33,15 @@ class WeeklySchedule(models.Model):
         db_table = "accounts_weeklyschedule"
         ordering = ["-week_start"]
 
+    # Build a readable weekly schedule label.
+    # Inputs: self: WeeklySchedule with week_start.
+    # Output: Returns a Week of string containing the start date.
     def __str__(self):
         return f"Week of {self.week_start}"
 
+    # Determine whether the saved draft differs from the publication state.
+    # Inputs: self: WeeklySchedule with published, revision, and published_revision.
+    # Output: Returns True for an unpublished week or differing revisions.
     @property
     def has_draft_changes(self):
         return not self.published or self.revision != self.published_revision
@@ -54,17 +63,29 @@ class ScheduledShift(models.Model):
         db_table = "accounts_scheduledshift"
         ordering = ["schedule", "day", "start_time"]
 
+    # Build a readable draft shift label.
+    # Inputs: self: ScheduledShift with linked employee and day.
+    # Output: Returns the employee display name and weekday as a string.
     def __str__(self):
         return f"{self.employee.display_name} - {self.day}"
 
+    # Resolve the weekday of a draft shift to a calendar date.
+    # Inputs: self: ScheduledShift with valid day key and linked schedule.week_start.
+    # Output: Returns a datetime.date within the schedule week.
     @property
     def shift_date(self):
         return self.schedule.week_start + timedelta(days=DAY_INDEX[self.day])
 
+    # Calculate the draft shift wall-clock duration.
+    # Inputs: self: ScheduledShift with non-null start_time and end_time.
+    # Output: Returns Decimal hours; midnight end is counted as the end of the listed day.
     @property
     def hours(self):
         return duration_hours(self.start_time, self.end_time)
 
+    # Check this shift against the employee saved weekday availability.
+    # Inputs: self: ScheduledShift with employee_id, day, and clock boundaries; reads Availability records.
+    # Output: Returns a list of availability error strings, or an empty list when the shift fits.
     @property
     def availability_issues(self):
         availability = Availability.objects.filter(employee_id=self.employee_id, day=self.day).first()
@@ -74,6 +95,9 @@ class ScheduledShift(models.Model):
             return ["Shift falls outside the employee's availability window."]
         return []
 
+    # Collect assignment conflicts before applying manual exceptions.
+    # Inputs: self: draft shift; needs valid employee/day/times and related availability, requests, and schedule shifts.
+    # Output: Returns error strings for time, status, qualification, availability, time-off, overlap, or weekly-hour conflicts.
     @property
     def issue_messages(self):
         if not self.employee_id or self.day not in DAY_INDEX or not self.start_time or not self.end_time:
@@ -92,22 +116,50 @@ class ScheduledShift(models.Model):
         if self.schedule_id:
             requests = TimeOffRequest.objects.filter(employee_id=self.employee_id, status="approved", date_requested__lte=self.shift_date)
             if any(item.conflicts_with(self.shift_date, self.start_time, self.end_time) for item in requests):
-                issues.append("Employee has approved time off on this date.")
+                issues.append(TIME_OFF_CONFLICT)
             others = ScheduledShift.objects.filter(schedule_id=self.schedule_id, employee_id=self.employee_id).exclude(pk=self.pk)
             if any(intervals_overlap(self.start_time, self.end_time, item.start_time, item.end_time) for item in others.filter(day=self.day)):
-                issues.append("Employee already has an overlapping shift.")
+                issues.append(OVERLAP_CONFLICT)
             total = sum((item.hours for item in others), Decimal(0)) + self.hours
             if total > self.employee.maximum_hours:
-                issues.append("Shift exceeds the employee's maximum weekly hours.")
+                issues.append(MAXIMUM_HOURS_CONFLICT)
         return issues
 
+    # Identify an explicit manual scheduling exception.
+    # Inputs: self: ScheduledShift with source and override_reason.
+    # Output: Returns True only when source is manual and the trimmed reason is nonempty.
+    @property
+    def has_manual_override(self):
+        return self.source == "manual" and bool(self.override_reason.strip())
+
+    # Remove conflicts covered by recorded manual exceptions from assignment issues.
+    # Inputs: self: draft shift with issue data; saved shifts may use related manual overlap/weekly-hour exceptions.
+    # Output: Returns blocking error strings; availability/time-off waivers require the shift own manual reason.
     @property
     def hard_conflict_messages(self):
         issues = self.issue_messages
-        if self.override_reason.strip() and self.source == "manual":
-            issues = [item for item in issues if item not in self.availability_issues]
-        return issues
+        waived = set()
+        if self.has_manual_override:
+            waived.update(self.availability_issues)
+            waived.update([TIME_OFF_CONFLICT, OVERLAP_CONFLICT, MAXIMUM_HOURS_CONFLICT])
+        # A manual exception can push the employee's whole week over maximum
+        # or overlap a previously saved shift. Do not invalidate the other shift
+        # solely because of that authorized exception. New generated candidates
+        # have no PK and always retain strict conflict checks.
+        elif self.pk and self.schedule_id and self.employee_id:
+            others = list(ScheduledShift.objects.filter(
+                schedule_id=self.schedule_id, employee_id=self.employee_id,
+            ).exclude(pk=self.pk))
+            if any(s.has_manual_override for s in others):
+                waived.add(MAXIMUM_HOURS_CONFLICT)
+            overlapping = [s for s in others if s.day == self.day and valid_interval(self.start_time, self.end_time) and valid_interval(s.start_time, s.end_time) and intervals_overlap(self.start_time, self.end_time, s.start_time, s.end_time)]
+            if overlapping and all(s.has_manual_override for s in overlapping):
+                waived.add(OVERLAP_CONFLICT)
+        return [item for item in issues if item not in waived]
 
+    # Enforce assignment rules that remain blocking after manual exceptions.
+    # Inputs: self: ScheduledShift with the related data needed by hard_conflict_messages.
+    # Output: Returns None or raises ValidationError containing all remaining blocking conflicts.
     def clean(self):
         super().clean()
         errors = self.hard_conflict_messages
@@ -129,10 +181,16 @@ class PublishedShift(models.Model):
     class Meta:
         ordering = ["schedule__week_start", "day", "start_time"]
 
+    # Resolve a published snapshot weekday to its calendar date.
+    # Inputs: self: PublishedShift with valid day and linked schedule.week_start.
+    # Output: Returns the published shift datetime.date.
     @property
     def shift_date(self):
         return self.schedule.week_start + timedelta(days=DAY_INDEX[self.day])
 
+    # Calculate the published shift wall-clock duration.
+    # Inputs: self: PublishedShift with non-null start_time and end_time.
+    # Output: Returns Decimal hours using end-of-day midnight semantics.
     @property
     def hours(self):
         return duration_hours(self.start_time, self.end_time)
@@ -149,14 +207,29 @@ class CoverageSlot(models.Model):
     class Meta:
         ordering = ["day", "start_time", "role", "pk"]
 
+    # Determine employee roles eligible for this coverage category.
+    # Inputs: self: CoverageSlot with role; uses EmployeeProfile manager roles and position qualifications.
+    # Output: Returns eligible role keys; manager coverage returns the sorted manager role keys.
     @property
     def roles(self):
-        return ["assistant_man", "gen_man"] if self.role == "manager" else {"driver": ["driver"], "insider": ["insider", "shift_lead"], "shift_lead": ["shift_lead"]}.get(self.role, [])
+        if self.role == "manager":
+            return sorted(EmployeeProfile.MANAGER_ROLES)
+        # Coverage reports and generation share the model's position qualifications.
+        return [
+            role for role, _ in EmployeeProfile.ROLE_CHOICES
+            if self.role in EmployeeProfile(role=role).qualified_positions
+        ]
 
+    # Resolve a weekly staffing requirement weekday to a calendar date.
+    # Inputs: self: CoverageSlot with valid day and linked schedule.week_start.
+    # Output: Returns the requirement datetime.date.
     @property
     def shift_date(self):
         return self.schedule.week_start + timedelta(days=DAY_INDEX[self.day])
 
+    # Validate weekly coverage times against the permitted daily interval.
+    # Inputs: self: CoverageSlot with optional start_time/end_time; field validation handles missing values.
+    # Output: Returns None or raises ValidationError for a start before 12:01 AM or an invalid interval.
     def clean(self):
         super().clean()
         if self.start_time and self.end_time:
@@ -174,6 +247,9 @@ class StaffingTemplateBlock(models.Model):
     class Meta:
         ordering = ["day", "start_time", "role", "pk"]
 
+    # Validate reusable staffing-block times against scheduling hours.
+    # Inputs: self: StaffingTemplateBlock with optional start_time/end_time; field validation handles missing values.
+    # Output: Returns None or raises ValidationError for a start before 12:01 AM or an invalid interval.
     def clean(self):
         super().clean()
         if self.start_time and self.end_time and (self.start_time < EARLIEST_SHIFT_START or not valid_interval(self.start_time, self.end_time)):

@@ -19,10 +19,16 @@ class TimeOffRequestForm(forms.ModelForm):
             "reason": forms.Textarea(attrs={"rows": 4}),
         }
 
+    # Initialize a request form with an optional employee for model validation.
+    # Inputs: self: form; *args/**kwargs: ModelForm options; employee: optional EmployeeProfile.
+    # Output: Returns None; stores the employee context and initializes the request fields.
     def __init__(self, *args, employee=None, **kwargs):
         self.employee = employee
         super().__init__(*args, **kwargs)
 
+    # Attach employee context before Django validates the request model.
+    # Inputs: self: bound form with instance and optional employee supplied during initialization.
+    # Output: Returns cleaned data; assigns instance.employee if absent without saving the model.
     def clean(self):
         cleaned_data = super().clean()
         if self.instance.employee_id is None and self.employee is not None:

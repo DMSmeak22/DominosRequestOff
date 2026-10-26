@@ -1,0 +1,18 @@
+{% load clock %}
+<div class="table-scroll">
+  <table class="table">
+    <thead>
+      <tr><th>Day / date</th><th>Time period</th><th>Position</th><th>Missing staff</th></tr>
+    </thead>
+    <tbody>
+      {% for gap in gaps %}
+      <tr>
+        <td>{{ gap.slot.get_day_display }}<br>{{ gap.slot.shift_date }}</td>
+        <td>{{ gap.start_time|time:'g:i A' }} - {{ gap.end_time|end_clock }}</td>
+        <td>{{ gap.slot.get_role_display }}</td>
+        <td><strong class="issue-note">{{ gap.missing }} missing</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

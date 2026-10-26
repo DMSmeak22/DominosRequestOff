@@ -1,6 +1,8 @@
 # Scheduling improvements - September 22, 2026
 
-Historical implementation record. See [the October 23 status and remaining plan](IMPLEMENTATION_STATUS.md) for the current review and [the updated browser walkthrough](BROWSER_ACCEPTANCE.md) for pending acceptance work. Counts, rendering results, and staging statements below refer to the September session.
+Historical implementation record. See [the current status and remaining plan](IMPLEMENTATION_STATUS.md) for the latest review and [the updated browser walkthrough](BROWSER_ACCEPTANCE.md) for acceptance evidence and pending work. Counts, rendering results, and staging statements below refer to the September session.
+
+The deactivation/reactivation instructions below describe retired functionality. As of October 25, Employee Management uses **Edit · Reset Password · Delete**; deactivation and account-status controls are removed. Follow [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) and [IT_DOCUMENTATION.md](IT_DOCUMENTATION.md) for the current password-help, reset, and deletion procedures.
 
 Implemented in the existing Django 6.0.4 application. Existing data, migration history, published snapshots and local test/context work were retained. No accounts were deleted during implementation. No commit, push or deployment was performed.
 

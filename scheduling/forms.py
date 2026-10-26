@@ -23,6 +23,9 @@ class ScheduledShiftForm(forms.ModelForm):
         model = ScheduledShift
         fields = ["employee", "day", "start_time", "end_time", "position", "manager_coverage"]
 
+    # Initialize a shift form with the canonical weekday choices.
+    # Inputs: self: form; *args/**kwargs: standard ModelForm data, instance, and rendering options.
+    # Output: Returns None; sets the day field choices from Availability.DAY_CHOICES.
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["day"].choices = Availability.DAY_CHOICES
@@ -37,6 +40,9 @@ class CoverageSlotForm(forms.ModelForm):
         model = CoverageSlot
         fields = ["date", "start_time", "end_time", "role", "required_count"]
 
+    # Initialize a dated coverage form within an optional schedule week.
+    # Inputs: self: form; *args/**kwargs: ModelForm options; schedule: optional WeeklySchedule.
+    # Output: Returns None; attaches the schedule to the instance and initializes the date from the slot or week start.
     def __init__(self, *args, schedule=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.schedule = schedule
@@ -44,6 +50,9 @@ class CoverageSlotForm(forms.ModelForm):
             self.instance.schedule = schedule
             self.fields["date"].initial = self.instance.shift_date if self.instance.pk else schedule.week_start
 
+    # Translate a selected coverage date to a weekday inside the chosen week.
+    # Inputs: self: bound form with cleaned date and optional schedule context.
+    # Output: Returns cleaned data; updates instance.day for valid dates or adds a date-field error for another week.
     def clean(self):
         data = super().clean()
         selected = data.get("date")

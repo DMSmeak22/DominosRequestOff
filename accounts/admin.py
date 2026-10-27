@@ -2,10 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 
-from .forms import PolicyAdminAuthenticationForm, PolicyAdminPasswordChangeForm, PolicyAdminUserCreationForm
+from .forms import (
+    PolicyAdminAuthenticationForm,
+    PolicyAdminPasswordChangeForm,
+    PolicyAdminUserCreationForm,
+)
 
 from .models import EmployeeProfile
-
 
 admin.site.login_form = PolicyAdminAuthenticationForm
 admin.site.unregister(User)
@@ -29,4 +32,9 @@ class EmployeeProfileAdmin(admin.ModelAdmin):
 
     list_display = ("employee_id", "user", "role", "first_login_completed")
     list_filter = ("role", "first_login_completed")
-    search_fields = ("employee_id", "user__username", "user__first_name", "user__last_name")
+    search_fields = (
+        "employee_id",
+        "user__username",
+        "user__first_name",
+        "user__last_name",
+    )

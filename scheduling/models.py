@@ -5,16 +5,19 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
-from accounts.models import EmployeeProfile
+from accounts.models import EmployeeProfile, POSITION_CHOICES
 from availability.models import Availability
 from timeoff.models import TimeOffRequest
 from core.time_utils import (
-    EARLIEST_SHIFT_START, SCHEDULING_HOURS_ERROR, duration_hours,
-    interval_contains, intervals_overlap, valid_interval,
+    EARLIEST_SHIFT_START,
+    SCHEDULING_HOURS_ERROR,
+    duration_hours,
+    interval_contains,
+    intervals_overlap,
+    valid_interval,
 )
 
 DAY_INDEX = {key: index for index, (key, _) in enumerate(Availability.DAY_CHOICES)}
-POSITION_CHOICES = [("driver", "Driver"), ("insider", "Insider"), ("shift_lead", "Shift Lead")]
 COVERAGE_CHOICES = POSITION_CHOICES + [("manager", "Manager")]
 TIME_OFF_CONFLICT = "Employee has approved time off on this date."
 OVERLAP_CONFLICT = "Employee already has an overlapping shift."
@@ -49,14 +52,24 @@ class WeeklySchedule(models.Model):
 
 class ScheduledShift(models.Model):
     DAY_INDEX = DAY_INDEX
-    schedule = models.ForeignKey(WeeklySchedule, on_delete=models.CASCADE, related_name="shifts")
-    employee = models.ForeignKey(EmployeeProfile, on_delete=models.CASCADE, related_name="scheduled_shifts")
+    schedule = models.ForeignKey(
+        WeeklySchedule, on_delete=models.CASCADE, related_name="shifts"
+    )
+    employee = models.ForeignKey(
+        EmployeeProfile, on_delete=models.CASCADE, related_name="scheduled_shifts"
+    )
     day = models.CharField(max_length=20, choices=Availability.DAY_CHOICES)
     start_time = models.TimeField()
     end_time = models.TimeField()
-    source = models.CharField(max_length=10, choices=[("manual", "Manual"), ("generated", "Generated")], default="manual")
+    source = models.CharField(
+        max_length=10,
+        choices=[("manual", "Manual"), ("generated", "Generated")],
+        default="manual",
+    )
     override_reason = models.CharField(max_length=300, blank=True)
-    position = models.CharField(max_length=10, choices=POSITION_CHOICES, default="insider")
+    position = models.CharField(
+        max_length=10, choices=POSITION_CHOICES, default="insider"
+    )
     manager_coverage = models.BooleanField(default=False)
 
     class Meta:
@@ -88,10 +101,17 @@ class ScheduledShift(models.Model):
     # Output: Returns a list of availability error strings, or an empty list when the shift fits.
     @property
     def availability_issues(self):
-        availability = Availability.objects.filter(employee_id=self.employee_id, day=self.day).first()
+        availability = Availability.objects.filter(
+            employee_id=self.employee_id, day=self.day
+        ).first()
         if not availability or not availability.is_available:
             return ["Employee is unavailable on this day."]
-        if not interval_contains(availability.start_time, availability.end_time, self.start_time, self.end_time):
+        if not interval_contains(
+            availability.start_time,
+            availability.end_time,
+            self.start_time,
+            self.end_time,
+        ):
             return ["Shift falls outside the employee's availability window."]
         return []
 
@@ -100,7 +120,12 @@ class ScheduledShift(models.Model):
     # Output: Returns error strings for time, status, qualification, availability, time-off, overlap, or weekly-hour conflicts.
     @property
     def issue_messages(self):
-        if not self.employee_id or self.day not in DAY_INDEX or not self.start_time or not self.end_time:
+        if (
+            not self.employee_id
+            or self.day not in DAY_INDEX
+            or not self.start_time
+            or not self.end_time
+        ):
             return []
         if not valid_interval(self.start_time, self.end_time):
             return ["Shift start time must be before the end time."]
@@ -112,13 +137,31 @@ class ScheduledShift(models.Model):
         if self.position not in self.employee.qualified_positions:
             issues.append("Employee is not qualified for this shift position.")
         if self.manager_coverage and not self.employee.is_manager:
-            issues.append("Only Assistant Managers and General Managers qualify for manager coverage.")
+            issues.append(
+                "Only Assistant Managers and General Managers qualify for manager coverage."
+            )
+        if self.manager_coverage and self.position == "driver":
+            issues.append("Driver shifts count toward driver coverage only.")
         if self.schedule_id:
-            requests = TimeOffRequest.objects.filter(employee_id=self.employee_id, status="approved", date_requested__lte=self.shift_date)
-            if any(item.conflicts_with(self.shift_date, self.start_time, self.end_time) for item in requests):
+            requests = TimeOffRequest.objects.filter(
+                employee_id=self.employee_id,
+                status="approved",
+                date_requested__lte=self.shift_date,
+            )
+            if any(
+                item.conflicts_with(self.shift_date, self.start_time, self.end_time)
+                for item in requests
+            ):
                 issues.append(TIME_OFF_CONFLICT)
-            others = ScheduledShift.objects.filter(schedule_id=self.schedule_id, employee_id=self.employee_id).exclude(pk=self.pk)
-            if any(intervals_overlap(self.start_time, self.end_time, item.start_time, item.end_time) for item in others.filter(day=self.day)):
+            others = ScheduledShift.objects.filter(
+                schedule_id=self.schedule_id, employee_id=self.employee_id
+            ).exclude(pk=self.pk)
+            if any(
+                intervals_overlap(
+                    self.start_time, self.end_time, item.start_time, item.end_time
+                )
+                for item in others.filter(day=self.day)
+            ):
                 issues.append(OVERLAP_CONFLICT)
             total = sum((item.hours for item in others), Decimal(0)) + self.hours
             if total > self.employee.maximum_hours:
@@ -147,12 +190,24 @@ class ScheduledShift(models.Model):
         # solely because of that authorized exception. New generated candidates
         # have no PK and always retain strict conflict checks.
         elif self.pk and self.schedule_id and self.employee_id:
-            others = list(ScheduledShift.objects.filter(
-                schedule_id=self.schedule_id, employee_id=self.employee_id,
-            ).exclude(pk=self.pk))
+            others = list(
+                ScheduledShift.objects.filter(
+                    schedule_id=self.schedule_id,
+                    employee_id=self.employee_id,
+                ).exclude(pk=self.pk)
+            )
             if any(s.has_manual_override for s in others):
                 waived.add(MAXIMUM_HOURS_CONFLICT)
-            overlapping = [s for s in others if s.day == self.day and valid_interval(self.start_time, self.end_time) and valid_interval(s.start_time, s.end_time) and intervals_overlap(self.start_time, self.end_time, s.start_time, s.end_time)]
+            overlapping = [
+                s
+                for s in others
+                if s.day == self.day
+                and valid_interval(self.start_time, self.end_time)
+                and valid_interval(s.start_time, s.end_time)
+                and intervals_overlap(
+                    self.start_time, self.end_time, s.start_time, s.end_time
+                )
+            ]
             if overlapping and all(s.has_manual_override for s in overlapping):
                 waived.add(OVERLAP_CONFLICT)
         return [item for item in issues if item not in waived]
@@ -169,13 +224,20 @@ class ScheduledShift(models.Model):
 
 class PublishedShift(models.Model):
     """Last published snapshot. Editing draft shifts cannot change this table."""
-    schedule = models.ForeignKey(WeeklySchedule, on_delete=models.CASCADE, related_name="published_shifts")
-    employee = models.ForeignKey(EmployeeProfile, on_delete=models.PROTECT, related_name="published_shifts")
+
+    schedule = models.ForeignKey(
+        WeeklySchedule, on_delete=models.CASCADE, related_name="published_shifts"
+    )
+    employee = models.ForeignKey(
+        EmployeeProfile, on_delete=models.PROTECT, related_name="published_shifts"
+    )
     day = models.CharField(max_length=20, choices=Availability.DAY_CHOICES)
     start_time = models.TimeField()
     end_time = models.TimeField()
     role = models.CharField(max_length=20)
-    position = models.CharField(max_length=10, choices=POSITION_CHOICES, default="insider")
+    position = models.CharField(
+        max_length=10, choices=POSITION_CHOICES, default="insider"
+    )
     manager_coverage = models.BooleanField(default=False)
 
     class Meta:
@@ -197,28 +259,27 @@ class PublishedShift(models.Model):
 
 
 class CoverageSlot(models.Model):
-    schedule = models.ForeignKey(WeeklySchedule, on_delete=models.CASCADE, related_name="coverage_slots")
+    schedule = models.ForeignKey(
+        WeeklySchedule, on_delete=models.CASCADE, related_name="coverage_slots"
+    )
     day = models.CharField(max_length=20, choices=Availability.DAY_CHOICES)
     start_time = models.TimeField()
     end_time = models.TimeField()
     role = models.CharField(max_length=10, choices=COVERAGE_CHOICES)
-    required_count = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(100)])
+    required_count = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
 
     class Meta:
         ordering = ["day", "start_time", "role", "pk"]
 
-    # Determine employee roles eligible for this coverage category.
-    # Inputs: self: CoverageSlot with role; uses EmployeeProfile manager roles and position qualifications.
-    # Output: Returns eligible role keys; manager coverage returns the sorted manager role keys.
-    @property
-    def roles(self):
+    # Determine eligibility from the employee's full position qualifications.
+    # Inputs: self: CoverageSlot; employee: EmployeeProfile with primary role and cover positions.
+    # Output: Returns whether the employee can fill this requirement without changing account permissions.
+    def can_be_covered_by(self, employee):
         if self.role == "manager":
-            return sorted(EmployeeProfile.MANAGER_ROLES)
-        # Coverage reports and generation share the model's position qualifications.
-        return [
-            role for role, _ in EmployeeProfile.ROLE_CHOICES
-            if self.role in EmployeeProfile(role=role).qualified_positions
-        ]
+            return employee.is_manager
+        return self.role in employee.qualified_positions
 
     # Resolve a weekly staffing requirement weekday to a calendar date.
     # Inputs: self: CoverageSlot with valid day and linked schedule.week_start.
@@ -233,7 +294,9 @@ class CoverageSlot(models.Model):
     def clean(self):
         super().clean()
         if self.start_time and self.end_time:
-            if self.start_time < EARLIEST_SHIFT_START or not valid_interval(self.start_time, self.end_time):
+            if self.start_time < EARLIEST_SHIFT_START or not valid_interval(
+                self.start_time, self.end_time
+            ):
                 raise ValidationError(SCHEDULING_HOURS_ERROR)
 
 
@@ -242,7 +305,9 @@ class StaffingTemplateBlock(models.Model):
     start_time = models.TimeField()
     end_time = models.TimeField()
     role = models.CharField(max_length=10, choices=COVERAGE_CHOICES)
-    required_count = models.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(100)])
+    required_count = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
 
     class Meta:
         ordering = ["day", "start_time", "role", "pk"]
@@ -252,5 +317,12 @@ class StaffingTemplateBlock(models.Model):
     # Output: Returns None or raises ValidationError for a start before 12:01 AM or an invalid interval.
     def clean(self):
         super().clean()
-        if self.start_time and self.end_time and (self.start_time < EARLIEST_SHIFT_START or not valid_interval(self.start_time, self.end_time)):
+        if (
+            self.start_time
+            and self.end_time
+            and (
+                self.start_time < EARLIEST_SHIFT_START
+                or not valid_interval(self.start_time, self.end_time)
+            )
+        ):
             raise ValidationError(SCHEDULING_HOURS_ERROR)

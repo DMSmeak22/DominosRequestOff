@@ -1,48 +1,46 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Availability</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
-</head>
-<body>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <div class="brand-block">
-                <h1 class="brand-title">Weekly Availability</h1>
-                <p class="brand-subtitle">Update the hours you can work each day.</p>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Availability</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}">
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">Weekly Availability</h1>
+                    <p class="brand-subtitle">Update the hours you can work each day.</p>
+                </div>
+                <nav class="site-nav">
+                    <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
+                </nav>
             </div>
-            <nav class="site-nav">
-                <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
-            </nav>
-        </div>
-    </header>
-    <main class="page-shell">
-        {% if messages %}
-            <section class="messages">
-                {% for message in messages %}
-                    <div class="message {{ message.tags }}">{{ message }}</div>
-                {% endfor %}
-            </section>
-        {% endif %}
-        <form method="post">
-            {% csrf_token %}
-            <div class="panel-grid three">
-                {% for day, form in day_forms %}
-                    <fieldset>
-                        <legend>{{ day|title }}</legend>
-                        <div class="stack-form">
-                            {{ form.as_p }}
-                        </div>
-                    </fieldset>
-                {% endfor %}
-            </div>
-            <div style="margin-top: 1rem;">
-                <button type="submit" class="button">Save Availability</button>
-            </div>
-        </form>
-    </main>
-</body>
+        </header>
+        <main class="page-shell">
+            {% if messages %}
+                <section class="messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="panel-grid three">
+                    {% for day, form in day_forms %}
+                        <fieldset>
+                            <legend>{{ day|title }}</legend>
+                            <div class="stack-form">{{ form.as_p }}</div>
+                        </fieldset>
+                    {% endfor %}
+                </div>
+                <div style="margin-top: 1rem;">
+                    <button type="submit" class="button">Save Availability</button>
+                </div>
+            </form>
+        </main>
+    </body>
 </html>

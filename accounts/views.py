@@ -61,7 +61,11 @@ def profile_view(request):
 @login_required
 @manager_required
 def employee_management_view(request):
-    employees = EmployeeProfile.objects.filter(user__isnull=False).select_related("user").order_by("user__username")
+    employees = (
+        EmployeeProfile.objects.filter(user__isnull=False)
+        .select_related("user")
+        .order_by("user__username")
+    )
     return render(
         request,
         "accounts/employee_management.html",
@@ -102,11 +106,15 @@ def edit_employee_view(request, user_id):
     profile = employee_user.employeeprofile
     if employee_user.is_superuser and not request.user.is_superuser:
         raise PermissionDenied("Only a superuser can edit another superuser.")
-    if not request.user.employeeprofile.is_general_manager and (profile.is_manager or employee_user.is_staff or employee_user.is_superuser):
+    if not request.user.employeeprofile.is_general_manager and (
+        profile.is_manager or employee_user.is_staff or employee_user.is_superuser
+    ):
         raise PermissionDenied
 
     if request.method == "POST":
-        form = EmployeeAccountUpdateForm(request.POST, instance=profile, actor=request.user)
+        form = EmployeeAccountUpdateForm(
+            request.POST, instance=profile, actor=request.user
+        )
         if form.is_valid():
             form.save()
             messages.success(request, "Employee account updated.")
@@ -135,15 +143,26 @@ def reset_employee_password_view(request, user_id):
     if employee_user == request.user:
         return redirect("password_change")
     if employee_user.is_superuser and not request.user.is_superuser:
-        raise PermissionDenied("Only a superuser can reset another superuser's password.")
+        raise PermissionDenied(
+            "Only a superuser can reset another superuser's password."
+        )
 
-    form = PolicySetPasswordForm(employee_user, request.POST if request.method == "POST" else None)
+    form = PolicySetPasswordForm(
+        employee_user, request.POST if request.method == "POST" else None
+    )
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, f"Password reset for {employee_user.username}. Provide the replacement password through the store's approved process.")
+        messages.success(
+            request,
+            f"Password reset for {employee_user.username}. Provide the replacement password through the store's approved process.",
+        )
         return redirect("employee_management")
 
-    return render(request, "accounts/reset_employee_password.html", {"form": form, "employee_user": employee_user})
+    return render(
+        request,
+        "accounts/reset_employee_password.html",
+        {"form": form, "employee_user": employee_user},
+    )
 
 
 # Confirm and perform account deletion while retaining employee business history.
@@ -158,11 +177,26 @@ def delete_employee_view(request, user_id):
     list(EmployeeProfile.objects.select_for_update().filter(role="gen_man"))
     target = get_object_or_404(User.objects.select_for_update(), pk=user_id)
     profile = target.employeeprofile
-    if target == request.user or (target.is_superuser and not request.user.is_superuser):
-        raise PermissionDenied("You cannot remove yourself or a higher-level administrator.")
-    if profile.is_general_manager and target.is_active and not EmployeeProfile.objects.filter(role="gen_man", user__is_active=True).exclude(pk=profile.pk).exists():
+    if target == request.user or (
+        target.is_superuser and not request.user.is_superuser
+    ):
+        raise PermissionDenied(
+            "You cannot remove yourself or a higher-level administrator."
+        )
+    if (
+        profile.is_general_manager
+        and target.is_active
+        and not EmployeeProfile.objects.filter(role="gen_man", user__is_active=True)
+        .exclude(pk=profile.pk)
+        .exists()
+    ):
         raise PermissionDenied("Keep at least one active General Manager.")
-    if target.is_superuser and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=target.pk).exists():
+    if (
+        target.is_superuser
+        and not User.objects.filter(is_superuser=True, is_active=True)
+        .exclude(pk=target.pk)
+        .exists()
+    ):
         raise PermissionDenied("Keep at least one active superuser.")
     if request.method == "POST":
         if request.POST.get("confirmation") != target.username:
@@ -171,8 +205,21 @@ def delete_employee_view(request, user_id):
             profile.archived_name = profile.display_name
             profile.clock_employee_id = ""
             profile.clock_pin_hash = ""
-            profile.save(update_fields=["archived_name", "clock_employee_id", "clock_pin_hash"])
+            profile.save(
+                update_fields=["archived_name", "clock_employee_id", "clock_pin_hash"]
+            )
             target.delete()
-            messages.success(request, "Account deleted. Scheduling and request history retained.")
+            messages.success(
+                request, "Account deleted. Scheduling and request history retained."
+            )
             return redirect("employee_management")
-    return render(request, "accounts/confirm_account_action.html", {"target": target, "draft_count": profile.scheduled_shifts.count(), "published_count": profile.published_shifts.count(), "request_count": profile.timeoffrequest_set.count()})
+    return render(
+        request,
+        "accounts/confirm_account_action.html",
+        {
+            "target": target,
+            "draft_count": profile.scheduled_shifts.count(),
+            "published_count": profile.published_shifts.count(),
+            "request_count": profile.timeoffrequest_set.count(),
+        },
+    )

@@ -44,7 +44,9 @@ def availability_view(request):
 
     if request.method == "POST":
         for availability in availability_records:
-            form = AvailabilityForm(request.POST, instance=availability, prefix=availability.day)
+            form = AvailabilityForm(
+                request.POST, instance=availability, prefix=availability.day
+            )
             forms.append(form)
             if not form.is_valid():
                 has_errors = True
@@ -72,9 +74,24 @@ def availability_view(request):
 @login_required
 @manager_required
 def availability_overview_view(request):
-    employees = EmployeeProfile.objects.filter(user__is_active=True).select_related("user").prefetch_related("availability_set")
-    options = [("all", "All Employees"), ("driver", "Driver"), ("insider", "Insider"), ("shift_lead", "Shift Lead"), ("manager", "Manager")]
-    options += [(key, label) for key, label in EmployeeProfile.ROLE_CHOICES if key not in {"driver", "insider", "shift_lead", *EmployeeProfile.MANAGER_ROLES}]
+    employees = (
+        EmployeeProfile.objects.filter(user__is_active=True)
+        .select_related("user")
+        .prefetch_related("availability_set")
+    )
+    options = [
+        ("all", "All Employees"),
+        ("driver", "Driver"),
+        ("insider", "Insider"),
+        ("shift_lead", "Shift Lead"),
+        ("manager", "Manager"),
+    ]
+    options += [
+        (key, label)
+        for key, label in EmployeeProfile.ROLE_CHOICES
+        if key
+        not in {"driver", "insider", "shift_lead", *EmployeeProfile.MANAGER_ROLES}
+    ]
     selected = request.GET.get("employee_type", "all")
     if selected not in dict(options):
         selected = "all"
@@ -92,4 +109,13 @@ def availability_overview_view(request):
             }
         )
 
-    return render(request, "availability/overview.html", {"rows": rows, "day_order": _availability_days(), "filter_options": options, "selected_type": selected})
+    return render(
+        request,
+        "availability/overview.html",
+        {
+            "rows": rows,
+            "day_order": _availability_days(),
+            "filter_options": options,
+            "selected_type": selected,
+        },
+    )

@@ -1,41 +1,42 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
-</head>
-<body>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <div class="brand-block">
-                <h1 class="brand-title">Profile</h1>
-                <p class="brand-subtitle">{{ profile.get_role_display }}</p>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Profile</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}">
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">Profile</h1>
+                    <p class="brand-subtitle">{{ profile.get_role_display }}</p>
+                </div>
+                <nav class="site-nav">
+                    <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
+                </nav>
             </div>
-            <nav class="site-nav">
-                <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
-            </nav>
-        </div>
-    </header>
-    <main class="page-shell">
-        {% if messages %}
-            <section class="messages">
-                {% for message in messages %}
-                    <div class="message {{ message.tags }}">{{ message }}</div>
-                {% endfor %}
+        </header>
+        <main class="page-shell">
+            {% if messages %}
+                <section class="messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            <section class="panel" style="max-width: 720px;">
+                <h2>Your Profile</h2>
+                <p class="lead">Username: {{ profile.user.username }}</p>
+                <p><a href="{% url 'password_change' %}">Change password</a></p>
+                <form method="post" class="stack-form">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="button">Save Profile</button>
+                </form>
             </section>
-        {% endif %}
-        <section class="panel" style="max-width: 720px;">
-            <h2>Your Profile</h2>
-            <p class="lead">Username: {{ profile.user.username }}</p><p><a href="{% url 'password_change' %}">Change password</a></p>
-            <form method="post" class="stack-form">
-                {% csrf_token %}
-                {{ form.as_p }}
-                <button type="submit" class="button">Save Profile</button>
-            </form>
-        </section>
-    </main>
-</body>
+        </main>
+    </body>
 </html>

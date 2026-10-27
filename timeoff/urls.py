@@ -7,5 +7,9 @@ app_name = "timeoff"
 urlpatterns = [
     path("", request_off_view, name="list"),
     path("manage/", manage_requests_view, name="manage"),
-    path("<int:request_id>/<str:status>/", update_request_status_view, name="update_status"),
+    path(
+        "<int:request_id>/<str:status>/",
+        update_request_status_view,
+        name="update_status",
+    ),
 ]

@@ -1,18 +1,14 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<h1>Weekly Availability</h1>
-
-<form method="post">
-    {% csrf_token %}
-
-    {% for form in forms %}
-    <div style="margin-bottom: 20px; padding: 10px; border: 1px solid #ccc;">
-        <h3>{{ form.prefix|title }}</h3>
-        {{ form.as_p }}
-    </div>
-    {% endfor %}
-
-    <button type="submit">Save Availability</button>
-</form>
+    <h1>Weekly Availability</h1>
+    <form method="post">
+        {% csrf_token %}
+        {% for form in forms %}
+            <div style="margin-bottom: 20px; padding: 10px; border: 1px solid #ccc;">
+                <h3>{{ form.prefix|title }}</h3>
+                {{ form.as_p }}
+            </div>
+        {% endfor %}
+        <button type="submit">Save Availability</button>
+    </form>
 {% endblock %}

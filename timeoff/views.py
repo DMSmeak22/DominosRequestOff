@@ -41,7 +41,9 @@ def request_off_view(request):
         form = TimeOffRequestForm(employee=profile)
 
     requests = TimeOffRequest.objects.filter(employee=profile).order_by("-submitted_at")
-    return render(request, "timeoff/request_off.html", {"form": form, "requests": requests})
+    return render(
+        request, "timeoff/request_off.html", {"form": form, "requests": requests}
+    )
 
 
 # Display staff request decisions and General Manager review information.
@@ -52,16 +54,32 @@ def request_off_view(request):
 def manage_requests_view(request):
     profile = request.user.employeeprofile
     requests = TimeOffRequest.objects.select_related("employee", "employee__user")
-    pending_requests = requests.filter(status="pending") if profile.is_general_manager else requests.none()
+    pending_requests = (
+        requests.filter(status="pending")
+        if profile.is_general_manager
+        else requests.none()
+    )
     processed_requests = requests.filter(status__in=["approved", "denied"])
     conflicts = []
     if profile.is_general_manager:
         from scheduling.models import ScheduledShift, PublishedShift
+
         for item in processed_requests.filter(status="approved"):
-            for model, label in ((ScheduledShift, "Draft"), (PublishedShift, "Published")):
-                for shift in model.objects.filter(employee=item.employee, schedule__week_start__gte=item.date_requested - timedelta(days=6), schedule__week_start__lte=item.end_date or item.date_requested).select_related("schedule"):
-                    if item.conflicts_with(shift.shift_date, shift.start_time, shift.end_time):
-                        conflicts.append({"label": label, "employee": item.employee, "shift": shift})
+            for model, label in (
+                (ScheduledShift, "Draft"),
+                (PublishedShift, "Published"),
+            ):
+                for shift in model.objects.filter(
+                    employee=item.employee,
+                    schedule__week_start__gte=item.date_requested - timedelta(days=6),
+                    schedule__week_start__lte=item.end_date or item.date_requested,
+                ).select_related("schedule"):
+                    if item.conflicts_with(
+                        shift.shift_date, shift.start_time, shift.end_time
+                    ):
+                        conflicts.append(
+                            {"label": label, "employee": item.employee, "shift": shift}
+                        )
     return render(
         request,
         "timeoff/manage_requests.html",
@@ -87,13 +105,17 @@ def manage_requests_view(request):
 @require_POST
 @transaction.atomic
 def update_request_status_view(request, request_id, status):
-    request_off = get_object_or_404(TimeOffRequest.objects.select_for_update(), pk=request_id)
+    request_off = get_object_or_404(
+        TimeOffRequest.objects.select_for_update(), pk=request_id
+    )
     if status not in {"approved", "denied"}:
         messages.error(request, "Invalid status update.")
         return redirect("timeoff:manage")
 
     request_off.status = status
-    request_off.denial_reason = request.POST.get("denial_reason", "").strip() if status == "denied" else ""
+    request_off.denial_reason = (
+        request.POST.get("denial_reason", "").strip() if status == "denied" else ""
+    )
     try:
         request_off.full_clean()
     except ValidationError as exc:
@@ -101,6 +123,8 @@ def update_request_status_view(request, request_id, status):
         return redirect("timeoff:manage")
     request_off.reviewed_by = request.user
     request_off.reviewed_at = timezone.now()
-    request_off.save(update_fields=["status", "denial_reason", "reviewed_by", "reviewed_at"])
+    request_off.save(
+        update_fields=["status", "denial_reason", "reviewed_by", "reviewed_at"]
+    )
     messages.success(request, f"Request marked as {status}.")
     return redirect("timeoff:manage")

@@ -18,15 +18,20 @@
             // Find the requested weekday button or use the first button as fallback.
             // Inputs: Find callback takes button; captures day and reads button.dataset.staffingDay.
             // Output: Returns the matching button or buttons[0] through the enclosing expression.
-            const selected = buttons.find(button => button.dataset.staffingDay === day) || buttons[0];
+            const selected =
+                buttons.find(button => button.dataset.staffingDay === day) || buttons[0];
             // Mark the selected day button for assistive technology.
             // Inputs: button: picker element; captures selected.
             // Output: Returns undefined; sets aria-pressed to true only for the selected button.
-            buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+            buttons.forEach(button =>
+                button.setAttribute('aria-pressed', String(button === selected))
+            );
             // Show staffing rows belonging to the selected weekday.
             // Inputs: row: staffing block element; captures selected.dataset.staffingDay.
             // Output: Returns undefined; changes row.hidden according to its data-block-day value.
-            rows.forEach(row => { row.hidden = row.dataset.blockDay !== selected.dataset.staffingDay; });
+            rows.forEach(row => {
+                row.hidden = row.dataset.blockDay !== selected.dataset.staffingDay;
+            });
             // Count the staffing rows visible after weekday filtering.
             // Inputs: Filter callback takes row and checks row.hidden; captures rows.
             // Output: Returns the visible row count through the enclosing expression.
@@ -37,8 +42,12 @@
         // Connect each weekday button to this group filter.
         // Inputs: button: picker element; its click callback takes no arguments and captures button plus activate.
         // Output: Returns undefined; registers a listener that activates button.dataset.staffingDay.
-        buttons.forEach(button => button.addEventListener('click', () => activate(button.dataset.staffingDay)));
-        activate(group.dataset.initialDay); picker.hidden = false; status.hidden = false;
+        buttons.forEach(button =>
+            button.addEventListener('click', () => activate(button.dataset.staffingDay))
+        );
+        activate(group.dataset.initialDay);
+        picker.hidden = false;
+        status.hidden = false;
     });
     // Expand a details section targeted by the current URL fragment.
     // Inputs: No arguments; reads location.hash and finds the matching document element.

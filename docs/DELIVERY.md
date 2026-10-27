@@ -4,7 +4,7 @@ The capstone currently runs locally with SQLite. Public hosting is outside the c
 
 ## Local delivery
 
-Follow [README.md](../README.md) for Python dependencies, migrations, initial General Manager setup, and role permissions. Deliver [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) to store users and [IT_DOCUMENTATION.md](IT_DOCUMENTATION.md) to the maintainer. The current inventory and remaining plan are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Install `requirements-dev.txt`, then run the available Django checks and tests:
+Follow [README.md](../README.md) for Python dependencies, migrations, initial General Manager setup, and role permissions. Deliver [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) to store users and [IT_DOCUMENTATION.md](IT_DOCUMENTATION.md) to the maintainer. The [capstone completion record](capstone/RUBRIC_TRACKER.md) records all 14 requirements as complete. This is the final documentation as of October 26, 2026. Install `requirements-dev.txt`, then run the available Django checks and tests:
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
@@ -12,17 +12,17 @@ Follow [README.md](../README.md) for Python dependencies, migrations, initial Ge
 .\.venv\Scripts\python.exe manage.py test --noinput
 ```
 
-On macOS/Linux use `.venv/bin/python` in place of the PowerShell interpreter path. The latest local run passed 69 Django tests, including 23 account tests. Where the locally retained editor regression file exists and Node is installed, run it directly without npm dependencies:
+On macOS/Linux use `.venv/bin/python` in place of the PowerShell interpreter path. Where the locally retained editor regression file exists and Node is installed, run it directly without npm dependencies:
 
 ```sh
 node --test scripts/tests/editor-snapping.test.js
 ```
 
-The six local editor checks passed during the October 25 documentation verification. Node is only a development verification tool; production serves plain JavaScript assets with no frontend build step. The historical 105 Django/13 editor test runs are not reproducible from the current checkout. Test files and Node manifests remain subject to the existing local Git exclusions, so record which tests the delivered checkout actually contains. Do not run `npm ci`/`npm test` unless the corresponding manifests and suite are available. Reproducible CI requires an explicit decision about publishing excluded files.
+Final verification on October 26, 2026 passed **115 Django tests**, **six editor regression checks**, Django system checks, and model/migration consistency checks. Node is only a development verification tool; production serves plain JavaScript assets with no frontend build step. Test files and Node manifests remain subject to the existing local Git exclusions, so a fresh clone may discover fewer tests. Do not run `npm ci`/`npm test` unless the corresponding manifests and suite are available.
 
 The delivered account workflow includes the standalone Forgot password? help page, GM password resets, and deletion-only account removal. Employee Management shows **Edit · Reset Password · Delete** with matching text-link styles; the actor's own row uses Change Password. Deactivation/reactivation controls and the deactivation endpoint are removed. Existing inactive flags and archived history are preserved, and these workflow changes require no database migration. Supply the store URL, General Manager contact, and IT escalation channel in the user guide before rollout.
 
-Targeted Chrome verification completed for the account-action layout and reset-form navigation; it did not change a live password or delete a live account. Complete the broader walkthrough in [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) on desktop, tablet, and phone. Client/instructor approval, remaining screenshots, and physical-device checks are still pending.
+The final requirement review and Dylan's testing confirmations are recorded in the [capstone completion record](capstone/RUBRIC_TRACKER.md); its points are self-assessed, not an instructor-awarded grade. Targeted Chrome verification also covered the account-action layout and reset-form navigation. Use [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) for regression checks after future changes. Detailed per-device results and screenshots are not included in this checkout.
 
 ## Opt-in deployment settings
 

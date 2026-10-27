@@ -11,7 +11,14 @@ class ScheduledShiftInline(admin.TabularInline):
 @admin.register(WeeklySchedule)
 class WeeklyScheduleAdmin(admin.ModelAdmin):
     list_display = ("week_start", "published", "published_at")
-    readonly_fields = ("week_start", "published", "published_at", "revision", "published_revision", "updated_at")
+    readonly_fields = (
+        "week_start",
+        "published",
+        "published_at",
+        "revision",
+        "published_revision",
+        "updated_at",
+    )
 
     # Disable schedule creation through Django admin.
     # Inputs: self: schedule admin; request: admin HttpRequest.

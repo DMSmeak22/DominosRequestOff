@@ -1,28 +1,100 @@
 {% extends 'core/layout.html' %}
 {% load clock %}
-{% block title %}Dashboard{% endblock %}
-{% block heading %}Domino's Scheduler{% endblock %}
+{% block title %}
+    Dashboard
+{% endblock %}
+{% block heading %}
+    Domino's Scheduler
+{% endblock %}
 {% block content %}
-<section class="panel"><p class="eyebrow">Welcome</p><h2>{{ profile.display_name }}</h2><p>{{ profile.get_role_display }} · {% if profile.first_login_completed %}Profile complete{% else %}<a href="{% url 'profile' %}">Complete your profile</a>{% endif %}</p><p>Keep availability and contact information current. {% if current_schedule %}<a href="{% url 'scheduling:employee' %}">This week's schedule is posted.</a>{% else %}No schedule is posted for this week yet.{% endif %}</p></section>
-{% if profile.is_manager %}
-<section class="panel section-gap"><h2>Manager Tools</h2><nav class="action-list" aria-label="Manager tools"><a href="{% url 'employee_management' %}">Employee Management</a><a href="{% url 'timeoff:manage' %}">Request Queue</a><a href="{% url 'availability:overview' %}">Availability Overview</a><a href="{% url 'scheduling:builder' %}">{% if profile.is_general_manager %}Schedule Builder{% else %}View Draft Schedules{% endif %}</a><a href="{% url 'scheduling:employee' %}?scope=all">Published Staff Schedule</a></nav><p>{{ manager_stats.employee_count }} active employees{% if profile.is_general_manager %} · {{ manager_stats.pending_requests }} pending requests{% endif %}</p></section>
-{% else %}
-<section class="panel section-gap"><h2>Navigation</h2><nav class="action-list" aria-label="Employee navigation"><a href="{% url 'profile' %}">Profile, Password and Requested Hours</a><a href="{% url 'availability:edit' %}">My Availability</a><a href="{% url 'timeoff:list' %}">Request Off and Decisions</a><a href="{% url 'scheduling:employee' %}">My Posted Schedule</a></nav></section>
-<h2 class="section-gap">View of the Week</h2>
-{% endif %}
-<section class="panel-grid two section-gap"><article class="panel"><h2>Recent Request-Off Status</h2><ul class="list">{% for request in recent_requests %}<li>{{ request.period_label }} - {{ request.get_status_display }}{% if request.status == 'denied' and request.denial_reason %}<p>Denial reason: {{ request.denial_reason }}</p>{% endif %}{% if request.reviewed_at %}<span class="muted"> · Updated {{ request.reviewed_at }}</span>{% endif %}</li>{% empty %}<li>No requests submitted yet.</li>{% endfor %}</ul></article><article class="panel"><h2>Upcoming Shifts</h2><ul class="list">{% for shift in upcoming_shifts %}<li>{{ shift.shift_date }}: {{ shift.start_time|time:'g:i A' }} - {{ shift.end_time|end_clock }} · {{ shift.get_position_display }}</li>{% empty %}<li>No upcoming published shifts.</li>{% endfor %}</ul></article></section>
-{% if profile.is_manager %}
-<section class="panel section-gap"><h2>Website Guide</h2><ul class="list">
-<li><a href="{% url 'availability:overview' %}">Availability Overview</a>: compare all seven days and filter by employee type. <a href="{% url 'availability:edit' %}">My Availability</a> updates your own days.</li>
-<li><a href="{% url 'timeoff:manage' %}">Request Queue</a>: {% if profile.is_general_manager %}approve or deny requests and explain denial decisions{% else %}view approved and denied staff requests; General Managers make decisions{% endif %}. <a href="{% url 'timeoff:list' %}">My Requests</a> manages your own requests.</li>
-<li><a href="{% url 'employee_management' %}">Employee Management</a>: {% if profile.is_general_manager %}create username-based accounts, reset passwords, manage roles, hour limits and clock credentials, or delete accounts{% else %}view employees and edit non-manager contact details{% endif %}.</li>
-<li><a href="{% url 'scheduling:builder' %}">{% if profile.is_general_manager %}Schedule Builder{% else %}Draft Schedules{% endif %}</a>: {% if profile.is_general_manager %}adjust shift sliders, configure reusable weekday staffing, generate drafts and publish{% else %}review unpublished schedules in read-only mode{% endif %}.</li>
-<li><a href="{% url 'scheduling:builder' %}#weekly-hours">Weekly Hours</a>: compare saved assignments with requested, minimum, target and maximum hours at the bottom of the builder.</li>
-<li><a href="{% url 'scheduling:employee' %}?scope=all">Posted Staff Schedule</a>: review published shifts and download the printable landscape team PDF.</li>
-<li><a href="{% url 'profile' %}">Profile</a>: update your contact information, requested hours and password.</li>
-</ul></section>
-{% else %}
-<section class="panel section-gap"><h3>Schedule updates</h3>{% for update in publication_updates %}<p><a href="{% url 'scheduling:employee' %}?week_start={{ update.week_start|date:'Y-m-d' }}">Week of {{ update.week_start }}</a> posted or updated {{ update.published_at }}.</p>{% empty %}<p>No upcoming schedule updates.</p>{% endfor %}<p>Requested weekly hours: {{ profile.requested_hours }}.</p></section>
-{% endif %}
-<form method="post" action="{% url 'logout' %}" class="section-gap">{% csrf_token %}<button class="button secondary">Logout</button></form>
+    <section class="panel">
+        <p class="eyebrow">Welcome</p>
+        <h2>{{ profile.display_name }}</h2>
+        <p>{{ profile.get_role_display }} · {% if profile.first_login_completed %}Profile complete{% else %}<a href="{% url 'profile' %}">Complete your profile</a>{% endif %}</p>
+        <p>Keep availability and contact information current. {% if current_schedule %}<a href="{% url 'scheduling:employee' %}">This week's schedule is posted.</a>{% else %}No schedule is posted for this week yet.{% endif %}</p>
+    </section>
+    {% if profile.is_manager %}
+        <section class="panel section-gap">
+            <h2>Manager Tools</h2>
+            <nav class="action-list" aria-label="Manager tools">
+                <a href="{% url 'employee_management' %}">Employee Management</a>
+                <a href="{% url 'timeoff:manage' %}">Request Queue</a>
+                <a href="{% url 'availability:overview' %}">Availability Overview</a>
+                <a
+                    href="{% url 'scheduling:builder' %}"
+                >{% if profile.is_general_manager %}Schedule Builder{% else %}View Draft Schedules{% endif %}</a>
+                <a href="{% url 'scheduling:builder' %}#weekly-hours">Weekly Hours</a>
+                <a href="{% url 'scheduling:employee' %}?scope=all">Published Staff Schedule</a>
+            </nav>
+            <p>{{ manager_stats.employee_count }} active employees{% if profile.is_general_manager %} · {{ manager_stats.pending_requests }} pending requests{% endif %}</p>
+            <ul class="list">
+                <li><strong>Employee Management:</strong> {% if profile.is_general_manager %}create username-based accounts, reset passwords, manage roles, hour limits and clock credentials, or delete accounts{% else %}view employees and edit non-manager contact details{% endif %}.</li>
+                <li><strong>Request Queue:</strong> {% if profile.is_general_manager %}approve or deny requests and explain denial decisions{% else %}view approved and denied staff requests; General Managers make decisions{% endif %}.</li>
+                <li><strong>Availability Overview:</strong> compare all seven days and filter by employee type.</li>
+                <li><strong>{% if profile.is_general_manager %}Schedule Builder{% else %}View Draft Schedules{% endif %}:</strong> {% if profile.is_general_manager %}adjust shift sliders, configure reusable weekday staffing, generate drafts and publish{% else %}review unpublished schedules in read-only mode{% endif %}.</li>
+                <li><strong>Weekly Hours:</strong> compare saved assignments with requested, minimum, target and maximum hours at the bottom of the builder.</li>
+                <li><strong>Published Staff Schedule:</strong> review published shifts and download the printable landscape team PDF.</li>
+            </ul>
+        </section>
+    {% endif %}
+    <section class="panel section-gap">
+        <h2>Navigation</h2>
+        <nav class="action-list" aria-label="Employee navigation">
+            <a href="{% url 'profile' %}">Edit Profile</a>
+            <a href="{% url 'availability:edit' %}">My Availability</a>
+            <a href="{% url 'timeoff:list' %}">Request Off and Decisions</a>
+            <a href="{% url 'scheduling:employee' %}">My Posted Schedule</a>
+        </nav>
+        {% if profile.is_manager %}
+            <p class="muted">Edit Profile updates your contact information, requested hours and password. My Availability updates your own days. Request Off and Decisions manages your own requests. My Posted Schedule shows your published shifts.</p>
+        {% endif %}
+    </section>
+    {% if not profile.is_manager %}
+        <h2 class="section-gap">View of the Week</h2>
+    {% endif %}
+    <section class="panel-grid two section-gap">
+        <article class="panel">
+            <h2>Recent Request-Off Status</h2>
+            <ul class="list">
+                {% for request in recent_requests %}
+                    <li>
+                        {{ request.period_label }} - {{ request.get_status_display }}
+                        {% if request.status == 'denied' and request.denial_reason %}
+                            <p>Denial reason: {{ request.denial_reason }}</p>
+                        {% endif %}
+                        {% if request.reviewed_at %}
+                            <span class="muted">· Updated {{ request.reviewed_at }}</span>
+                        {% endif %}
+                    </li>
+                {% empty %}
+                    <li>No requests submitted yet.</li>
+                {% endfor %}
+            </ul>
+        </article>
+        <article class="panel">
+            <h2>Upcoming Shifts</h2>
+            <ul class="list">
+                {% for shift in upcoming_shifts %}
+                    <li>
+                        {{ shift.shift_date }}: {{ shift.start_time|time:'g:i A' }} - {{ shift.end_time|end_clock }} · {{ shift.get_position_display }}
+                    </li>
+                {% empty %}
+                    <li>No upcoming published shifts.</li>
+                {% endfor %}
+            </ul>
+        </article>
+    </section>
+    {% if not profile.is_manager %}
+        <section class="panel section-gap">
+            <h3>Schedule updates</h3>
+            {% for update in publication_updates %}
+                <p><a
+    href="{% url 'scheduling:employee' %}?week_start={{ update.week_start|date:'Y-m-d' }}"
+>Week of {{ update.week_start }}</a> posted or updated {{ update.published_at }}.</p>
+            {% empty %}
+                <p>No upcoming schedule updates.</p>
+            {% endfor %}
+            <p>Requested weekly hours: {{ profile.requested_hours }}.</p>
+        </section>
+    {% endif %}
 {% endblock %}

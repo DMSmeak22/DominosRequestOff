@@ -1,46 +1,48 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Domino's Scheduler</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
-</head>
-<body>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <div class="brand-block">
-                <h1 class="brand-title">Domino's Scheduler</h1>
-                <p class="brand-subtitle">Employee availability, time off, and weekly schedules.</p>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Domino's Scheduler</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}">
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">Domino's Scheduler</h1>
+                    <p class="brand-subtitle">Employee availability, time off, and weekly schedules.</p>
+                </div>
+                <nav class="site-nav">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}">Open Dashboard</a>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="secondary">Log Out</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}">Log In</a>
+                    {% endif %}
+                </nav>
             </div>
-            <nav class="site-nav">
-                {% if user.is_authenticated %}
-                    <a href="{% url 'dashboard' %}">Open Dashboard</a>
-                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="secondary">Log Out</button></form>
-                {% else %}
-                    <a href="{% url 'login' %}">Log In</a>
-                {% endif %}
-            </nav>
-        </div>
-    </header>
-
-    <main class="page-shell">
-        <section class="hero">
-            <article class="panel accent-panel">
-                <p class="eyebrow">Store Operations</p>
-                <h2>Plan your workweek.</h2>
-                <p class="lead">View your posted shifts, update your availability, and track time-off requests from your dashboard.</p>
-            </article>
-            <article class="panel">
-                <h2>Getting started</h2>
-                <ul class="list">
-                    <li>Ask your General Manager to create your account.</li>
-                    <li>Complete your profile and set the hours you can work.</li>
-                    <li>Check your dashboard for upcoming shifts and request decisions.</li>
-                </ul>
-            </article>
-        </section>
-    </main>
-</body>
+        </header>
+        <main class="page-shell">
+            <section class="hero">
+                <article class="panel accent-panel">
+                    <p class="eyebrow">Store Operations</p>
+                    <h2>Plan your workweek.</h2>
+                    <p class="lead">View your posted shifts, update your availability, and track time-off requests from your dashboard.</p>
+                </article>
+                <article class="panel">
+                    <h2>Getting started</h2>
+                    <ul class="list">
+                        <li>Ask your General Manager to create your account.</li>
+                        <li>Complete your profile and set the hours you can work.</li>
+                        <li>Check your dashboard for upcoming shifts and request decisions.</li>
+                    </ul>
+                </article>
+            </section>
+        </main>
+    </body>
 </html>

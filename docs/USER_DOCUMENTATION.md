@@ -2,7 +2,7 @@
 
 Domino's Employee Availability and Schedule Builder
 
-Updated October 25, 2026 for password recovery and the delete-only account workflow.
+Final documentation updated October 26, 2026, including employee cover positions and shift coverage counting.
 
 This guide explains how employees and managers use the website, solve common problems, and get account help. Ask your General Manager for the correct website address and support contacts. A public website address and named support contacts have not been recorded in this project.
 
@@ -27,7 +27,7 @@ This guide explains how employees and managers use the website, solve common pro
 5. Set **My Availability**, submit any time-off requests, and check **My Schedule** for posted shifts.
 6. Use **Log Out** when finished, especially on a shared device.
 
-The Dashboard summarizes recent personal request decisions and upcoming published shifts. Open the schedule page for the complete week. Managers also have Manager Tools and a Website Guide with links to their own profile, availability, and requests.
+The Dashboard summarizes recent personal request decisions and upcoming published shifts. Open the schedule page for the complete week. Everyone has a Navigation box with personal profile, availability, request, and posted-schedule links. Managers also have Manager Tools with staff links, Weekly Hours, and explanations of each management tool.
 
 The website uses the store's configured time zone, currently **America/New_York**. Weeks run Monday through Sunday. Use the store's dates and times when entering availability or reviewing shifts.
 
@@ -51,7 +51,7 @@ Insiders, Drivers, and Shift Leads have employee website access. A Shift Lead's 
 | Delete accounts | No | No | Yes |
 | Edit/generate drafts, manage staffing requirements, and publish | No | No | Yes |
 
-Employees see only their own requests and schedules. Assistant Managers retain access to their own pending requests and explanations through **My Requests** and the personal Dashboard. Their staff Request Queue shows decisions without private reasons or staff pending requests.
+Employees see only their own requests and schedules. Assistant Managers retain access to their own pending requests and explanations through **Request Off and Decisions** in Navigation and the personal Dashboard. Their staff Request Queue shows decisions without private reasons or staff pending requests.
 
 Some administrative accounts have additional protection. A General Manager without Django superuser access cannot edit a superuser account. Ask the designated administrator to handle that account.
 
@@ -61,7 +61,7 @@ Website passwords must contain **15–64 characters**. Spaces and Unicode are al
 
 Five incorrect sign-in attempts lock your account for **15 minutes**. Wait for the lockout to expire or ask your General Manager to verify your identity and reset your password. A successful sign-in resets your incorrect-attempt count. Repeated failures across different accounts can also temporarily block a shared network. See [Password policy](PASSWORD_POLICY.md) for details.
 
-Open **Profile, Password and Requested Hours** from the employee Dashboard, or **Profile** in the manager Website Guide.
+Open **Edit Profile** in the Dashboard's Navigation box.
 
 You can update your preferred name, phone number, email address, and requested weekly hours. Select **Save Profile** and check the success message. Requested hours express your preference; they do not guarantee that many scheduled hours. A General Manager controls the separate minimum, target, and maximum scheduling limits.
 
@@ -91,7 +91,7 @@ Changing availability does not automatically rewrite an existing draft or posted
 
 ## Requesting time off
 
-1. Open **Request Off and Decisions**, or **My Requests** from the manager Website Guide.
+1. Open **Request Off and Decisions** in the Dashboard's Navigation box.
 2. Choose a start date of today or later. Leave the end date blank for one day, or select the last date of an inclusive range.
 3. Leave **Full day off** selected for whole days. For partial days, clear it and enter start/end times with AM or PM.
 4. Add a reason if needed and select the acknowledgment that approval is not guaranteed.
@@ -138,6 +138,8 @@ General Managers can open **Employee Management** and select **Create Employee A
 
 Use **Edit** to correct existing records. Keep minimum hours less than or equal to target hours, and target hours less than or equal to maximum hours. Assistant Managers can use **Edit details** only for ordinary non-manager accounts without protected administrator privileges.
 
+General Managers can check **Driver**, **Insider**, or **Shift Lead** under **Able to cover** on Create/Edit Employee to qualify any employee for additional shift positions. Save the account, then select that position under **Position for this shift** in Schedule Builder. For example, a Shift Lead with Driver checked can work a Driver shift, which counts toward Driver coverage issues. Primary-role qualifications remain included, and account access stays based on the primary role. Generation also uses these additional qualifications. Unchecking an additional qualification makes saved drafts using it require correction; existing published schedules remain unchanged until republished.
+
 For another eligible employee, the actions appear as **Edit · Reset Password · Delete**, all as matching text links. Your own row shows **Edit · Change Password**. Protected superuser accounts show **Superuser only** when your account lacks the required administrator privileges.
 
 Time-clock IDs are optional and must contain exactly four digits, including leading zeros. PINs contain digits and are stored as hashes: the current PIN cannot be displayed. Leaving the PIN blank on an edit preserves it; entering a new PIN replaces it. These fields do not change the website login password.
@@ -182,7 +184,7 @@ Review **Schedule corrections needed** for approved requests that overlap draft 
 4. Expand **Weekly requirements** to add, edit, or remove requirements for this week only. Use weekday buttons to review each day's blocks. Overlapping requirements add together.
 5. Optionally select **Generate Draft**. It fills whole staffing blocks while preserving all saved shifts. It does not publish. Review warnings and make manual corrections where necessary.
 6. Select a weekday tab, employee, and shift bar. Add/remove shifts or adjust times using dragging, the side-panel sliders, or the keyboard. Select the position the employee will perform.
-7. For an Assistant or General Manager filling a Manager staffing requirement, select **Count toward manager coverage**. That shift then counts toward Manager coverage instead of Insider or Shift Lead coverage.
+7. For an Assistant or General Manager filling a Manager staffing requirement, select **Count toward manager coverage**. That shift then counts toward Manager coverage instead of Insider or Shift Lead coverage. Selecting Driver clears manager coverage and counts the shift only as Driver.
 8. Review the employee's daily hours, requests, and Draft checks. If a permitted manual exception is needed, enter a clear **Manual override reason** explaining the decision.
 9. Select **Save Draft**. Review saved **Coverage issues**, **All coverage checks**, and **Weekly hours**. Correct remaining problems and save again.
 10. Select **Publish Saved Draft** when the saved week is ready. Verify the posted staff schedule and download a fresh team PDF if needed.

@@ -1,25 +1,31 @@
 from django import forms
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import (
-    AdminPasswordChangeForm, AdminUserCreationForm, AuthenticationForm,
-    PasswordChangeForm, SetPasswordForm, UserCreationForm,
+    AdminPasswordChangeForm,
+    AdminUserCreationForm,
+    AuthenticationForm,
+    PasswordChangeForm,
+    SetPasswordForm,
+    UserCreationForm,
 )
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import password_validators_help_text_html
 from django.db import transaction
 
-from .models import EmployeeProfile
+from .models import EmployeeProfile, POSITION_CHOICES
 
-
-LOGIN_ERROR = 'Unable to sign in. Check your username and password. After repeated failures, wait 15 minutes before trying again or contact your General Manager.'
+LOGIN_ERROR = "Unable to sign in. Check your username and password. After repeated failures, wait 15 minutes before trying again or contact your General Manager."
 
 
 class PolicyAuthenticationForm(AuthenticationForm):
-    error_messages = {**AuthenticationForm.error_messages, 'invalid_login': LOGIN_ERROR}
+    error_messages = {**AuthenticationForm.error_messages, "invalid_login": LOGIN_ERROR}
 
 
 class PolicyAdminAuthenticationForm(AdminAuthenticationForm):
-    error_messages = {**AdminAuthenticationForm.error_messages, 'invalid_login': LOGIN_ERROR}
+    error_messages = {
+        **AdminAuthenticationForm.error_messages,
+        "invalid_login": LOGIN_ERROR,
+    }
 
     # Mark admin login requests so nonstaff authentication failures retain their throttle counts.
     # Inputs: self: form; request: optional HttpRequest; *args/**kwargs: AdminAuthenticationForm data and initialization options.
@@ -36,12 +42,12 @@ class PasswordFieldsMixin:
     # Output: Returns None; sets new-password autocomplete and current policy help text without adding browser length/composition restrictions.
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in ('password1', 'password2', 'new_password1', 'new_password2'):
+        for name in ("password1", "password2", "new_password1", "new_password2"):
             if name in self.fields:
                 # Browser length limits count UTF-16 units, unlike Unicode code points.
                 # Enforce length on the server so 64 emoji work just like 64 letters.
-                self.fields[name].widget.attrs['autocomplete'] = 'new-password'
-                if name in ('password1', 'new_password1'):
+                self.fields[name].widget.attrs["autocomplete"] = "new-password"
+                if name in ("password1", "new_password1"):
                     self.fields[name].help_text = password_validators_help_text_html()
 
 
@@ -62,8 +68,22 @@ class PolicyAdminPasswordChangeForm(PasswordFieldsMixin, AdminPasswordChangeForm
 
 
 class ClockFieldsMixin(forms.Form):
-    clock_employee_id = forms.RegexField(r"\A[0-9]{4}\Z", required=False, label="Time-clock employee ID", help_text="Optional. Exactly four digits, including leading zeros.")
-    clock_pin = forms.RegexField(r"\A[0-9]+\Z", required=False, max_length=128, widget=forms.PasswordInput(attrs={"autocomplete": "new-password", "inputmode": "numeric"}), label="Time-clock PIN", help_text="Digits only, up to 128 characters. Leave blank to keep the current PIN. Saved PINs cannot be viewed.")
+    clock_employee_id = forms.RegexField(
+        r"\A[0-9]{4}\Z",
+        required=False,
+        label="Time-clock employee ID",
+        help_text="Optional. Exactly four digits, including leading zeros.",
+    )
+    clock_pin = forms.RegexField(
+        r"\A[0-9]+\Z",
+        required=False,
+        max_length=128,
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "new-password", "inputmode": "numeric"}
+        ),
+        label="Time-clock PIN",
+        help_text="Digits only, up to 128 characters. Leave blank to keep the current PIN. Saved PINs cannot be viewed.",
+    )
 
     # Copy validated clock credentials onto an employee profile.
     # Inputs: self: validated form with cleaned_data; profile: EmployeeProfile to update.
@@ -72,6 +92,20 @@ class ClockFieldsMixin(forms.Form):
         profile.clock_employee_id = self.cleaned_data.get("clock_employee_id", "")
         if self.cleaned_data.get("clock_pin"):
             profile.set_clock_pin(self.cleaned_data["clock_pin"])
+
+
+class CoverageFieldsMixin(forms.Form):
+    able_to_cover = forms.MultipleChoiceField(
+        choices=POSITION_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label="Able to cover",
+        help_text=(
+            "Select additional positions this employee can work. Primary-role "
+            "qualifications are always included. Assign the position for each shift "
+            "in Schedule Builder; coverage checks count that assignment."
+        ),
+    )
 
 
 class EmployeeProfileForm(forms.ModelForm):
@@ -101,7 +135,9 @@ class EmployeeProfileForm(forms.ModelForm):
         return profile
 
 
-class EmployeeAccountCreationForm(PasswordFieldsMixin, ClockFieldsMixin, UserCreationForm):
+class EmployeeAccountCreationForm(
+    PasswordFieldsMixin, ClockFieldsMixin, CoverageFieldsMixin, UserCreationForm
+):
     role = forms.ChoiceField(choices=EmployeeProfile.ROLE_CHOICES)
     preferred_name = forms.CharField(max_length=50, required=False)
     phone_number = forms.CharField(max_length=15, required=False)
@@ -117,6 +153,7 @@ class EmployeeAccountCreationForm(PasswordFieldsMixin, ClockFieldsMixin, UserCre
             "last_name",
             "email",
             "role",
+            "able_to_cover",
             "preferred_name",
             "phone_number",
             "password1",
@@ -141,6 +178,7 @@ class EmployeeAccountCreationForm(PasswordFieldsMixin, ClockFieldsMixin, UserCre
             user.save()
             profile = user.employeeprofile
             profile.role = self.cleaned_data["role"]
+            profile.able_to_cover = self.cleaned_data["able_to_cover"]
             profile.preferred_name = self.cleaned_data["preferred_name"]
             profile.phone_number = self.cleaned_data["phone_number"]
             self.save_clock_fields(profile)
@@ -149,7 +187,7 @@ class EmployeeAccountCreationForm(PasswordFieldsMixin, ClockFieldsMixin, UserCre
         return user
 
 
-class EmployeeAccountUpdateForm(ClockFieldsMixin, forms.ModelForm):
+class EmployeeAccountUpdateForm(ClockFieldsMixin, CoverageFieldsMixin, forms.ModelForm):
     first_name = forms.CharField(max_length=150, required=False)
     last_name = forms.CharField(max_length=150, required=False)
     email = forms.EmailField(required=False)
@@ -158,6 +196,7 @@ class EmployeeAccountUpdateForm(ClockFieldsMixin, forms.ModelForm):
         model = EmployeeProfile
         fields = [
             "role",
+            "able_to_cover",
             "preferred_name",
             "phone_number",
             "first_name",
@@ -176,7 +215,15 @@ class EmployeeAccountUpdateForm(ClockFieldsMixin, forms.ModelForm):
         self.actor = actor
         self.can_manage = bool(actor and actor.employeeprofile.is_general_manager)
         if not self.can_manage:
-            for field in ("role", "minimum_hours", "target_hours", "maximum_hours", "clock_employee_id", "clock_pin"):
+            for field in (
+                "role",
+                "able_to_cover",
+                "minimum_hours",
+                "target_hours",
+                "maximum_hours",
+                "clock_employee_id",
+                "clock_pin",
+            ):
                 self.fields.pop(field)
         user = self.instance.user
         self.fields["first_name"].initial = user.first_name
@@ -195,7 +242,15 @@ class EmployeeAccountUpdateForm(ClockFieldsMixin, forms.ModelForm):
             losing_access = data.get("role") != "gen_man"
             if losing_access and user == self.actor:
                 raise forms.ValidationError("You cannot demote your own account.")
-            if losing_access and self.instance.is_general_manager and not EmployeeProfile.objects.filter(role="gen_man", user__is_active=True).exclude(pk=self.instance.pk).exists():
+            if (
+                losing_access
+                and self.instance.is_general_manager
+                and not EmployeeProfile.objects.filter(
+                    role="gen_man", user__is_active=True
+                )
+                .exclude(pk=self.instance.pk)
+                .exists()
+            ):
                 raise forms.ValidationError("Keep at least one active General Manager.")
         return data
 

@@ -39,7 +39,11 @@ def general_manager_required(view_func):
     @wraps(view_func)
     def _wrapped_view(request, *args, **kwargs):
         profile = getattr(request.user, "employeeprofile", None)
-        if not request.user.is_authenticated or not profile or not profile.is_general_manager:
+        if (
+            not request.user.is_authenticated
+            or not profile
+            or not profile.is_general_manager
+        ):
             return _deny(request)
         return view_func(request, *args, **kwargs)
 

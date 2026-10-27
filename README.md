@@ -1,6 +1,6 @@
 # Domino's Employee Availability and Schedule Builder
 
-Django capstone application for employee availability, time-off review, reusable staffing templates, and weekly schedule publication. Features include Shift Leads, read-only Assistant Manager drafts, full-day sliders, hashed clock PINs, retained account history, and published schedule PDFs. See [the current implementation status and remaining plan](docs/IMPLEMENTATION_STATUS.md) for the October 25, 2026 update, and [the September implementation report](docs/IMPROVEMENTS_2026-09-22.md) for historical decisions. Browser visual acceptance remains pending.
+Django capstone application for employee availability, time-off review, reusable staffing templates, and weekly schedule publication. Features include Shift Leads, read-only Assistant Manager drafts, full-day sliders, hashed clock PINs, retained account history, and published schedule PDFs. Final documentation updated October 26, 2026. The [capstone completion record](docs/capstone/RUBRIC_TRACKER.md) records all 14 requirements as complete, with 30/30 self-assessed points.
 
 Use [USER_DOCUMENTATION.md](docs/USER_DOCUMENTATION.md) for website instructions and account support, and [IT_DOCUMENTATION.md](docs/IT_DOCUMENTATION.md) for setup, recovery, troubleshooting, and maintenance.
 
@@ -23,7 +23,7 @@ Website passwords require **15–64 characters** with no character-composition r
 
 ## Verification
 
-The available suite passes **95 Django tests** as of October 25, 2026, including password-policy, the supplied blocklist, and login-protection coverage. Install `requirements-dev.txt` to run the PDF assertions. Tests run against a separate in-memory database. System and migration checks are available in every clone.
+Final verification on October 26, 2026 passed **115 Django tests**, **six editor regression checks**, Django system checks, and model/migration consistency checks. Coverage includes employee cover positions, shift coverage counting, password policy, the supplied blocklist, and login protection. Install `requirements-dev.txt` to run the PDF assertions. Django tests run against a separate in-memory database. System and migration checks are available in every clone.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py test
@@ -33,7 +33,7 @@ The available suite passes **95 Django tests** as of October 25, 2026, including
 
 `accounts/tests.py` covers password help/reset permissions, password validation and sessions, confirmed deletion/history, and removal of account-status controls. `scheduling/tests.py` covers generation, coverage qualifications, manager overrides, draft actions, publication and PDF privacy. `timeoff/tests.py` checks assistant staff-request restrictions, personal request access and review permissions. `core/tests.py` covers dashboard query limits, personal shifts, publication updates and role-specific pending counts.
 
-The October 23 report records 105 Django tests and 13 editor tests from an earlier development checkout. The full historical suites and Node manifests are absent here, so those results cannot be reproduced from this checkout. The existing Git exclusions keep most tests and Node manifests local; a fresh clone may contain fewer tests. No Node build step is needed to run the app. Browser/device acceptance remains separate from automated tests. See `docs/IMPLEMENTATION_STATUS.md` for current evidence and `docs/DELIVERY.md` for optional deployment settings.
+The local editor regression suite runs with `node --test scripts/tests/editor-snapping.test.js`; no Node build step is needed to run the app. The existing Git exclusions keep some tests and Node manifests local, so a fresh clone may contain fewer tests. See [BROWSER_ACCEPTANCE.md](docs/BROWSER_ACCEPTANCE.md) for verification evidence and the reusable walkthrough, and [DELIVERY.md](docs/DELIVERY.md) for optional deployment settings.
 
 ## Permissions
 
@@ -70,7 +70,7 @@ Dashboards show upcoming personal shifts and a current-week publication link. Th
 
 Every schedule write checks the rendered revision and General Manager permission on the server. Assistant Managers see only read-only draft tables and summaries. Unsaved edits guard other forms and navigation. Live checks are previews; server validation remains authoritative.
 
-Coverage is evaluated per time segment with additive demand, including overlapping blocks and split shifts. Reports and generation use the Employee Profile model's position qualifications. Insider requirements can be filled by Insiders, Shift Leads, Assistant Managers and General Managers assigned to the Insider position. Drivers cover Driver requirements. Shift Lead requirements can be filled by Shift Leads, Assistant Managers or General Managers assigned to that position. Manager coverage requires an Assistant or General Manager and is an explicit shift flag, independent of the position title; a shift counted as Manager does not also count as Insider or Shift Lead. One employee is counted once within each coverage period/category.
+Coverage is evaluated per time segment with additive demand, including overlapping blocks and split shifts. Reports and generation use the employee's primary-role qualifications plus the General Manager's **Able to cover** selections (Driver, Insider, Shift Lead) on Create/Edit Employee. Existing role qualifications are always retained. Any employee qualified for a position can fill it when assigned that position for the shift; a Shift Lead assigned as Driver counts toward Driver demand only. Manager coverage requires an Assistant or General Manager and is an explicit shift flag; selecting Driver clears that flag. One employee is counted once within each coverage period/category. Cover positions do not change account roles or permissions.
 
 ## Clock inputs and full-day scheduling
 
@@ -92,6 +92,6 @@ Assistant Managers see only approved/denied staff requests, including names, dat
 
 The application uses `America/New_York`. `STORE_NAME` (optional PDF heading), `DJANGO_DB_PATH`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, and `DJANGO_ALLOWED_HOSTS` can be supplied through the environment. The default debug setting and development secret are for local use only. Public deployment and host configuration have not been performed. An opt-in `configFiles.production` configuration now requires a strong secret and explicit hosts, forces DEBUG off, and enables HTTPS/secure cookies. See `docs/DELIVERY.md` before using it.
 
-Targeted Chrome verification confirmed the account-action layout and reset-form navigation, with a screenshot at `.artifacts/browser-acceptance/account-actions-delete-only.jpg`. No live account was deleted or password changed during that check. The full desktop/tablet/phone walkthrough remains pending. Automated response/workflow checks and the targeted account-page check do not establish complete device acceptance. Follow [BROWSER_ACCEPTANCE.md](docs/BROWSER_ACCEPTANCE.md) for the current evidence and walkthrough.
+The final requirement review and Dylan's testing confirmations are recorded in the [capstone completion record](docs/capstone/RUBRIC_TRACKER.md). Earlier targeted Chrome verification confirmed the account-action layout and reset-form navigation. Detailed per-device results and screenshots are not included in this checkout. [BROWSER_ACCEPTANCE.md](docs/BROWSER_ACCEPTANCE.md) remains available for regression checks after future changes.
 
-The project retains one database, `db.sqlite3`, for development and manual testing. On September 6, the three backup/verification/browser-test database copies under `.artifacts/` were removed at the user's request; the root database and its data were retained. Follow `docs/BROWSER_ACCEPTANCE.md` to test against that database. The optional migration-verification script creates a separate copy when explicitly run; it is not part of manual-test startup. Do not commit databases or real employee data. The user will clear test data before hosting. No Git commit, push, or deployment was performed during this implementation session.
+The project retains one database, `db.sqlite3`, for development and manual testing. The optional migration-verification script creates a separate copy when explicitly run; it is not part of manual-test startup. Do not commit databases or real employee data. Prepare the database for store use before any future hosting rollout.

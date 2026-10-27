@@ -2,11 +2,11 @@
 
 Domino's Employee Availability and Schedule Builder
 
-Updated October 25, 2026 for password recovery, deletion-only account removal, and current verification evidence.
+Final documentation updated October 26, 2026 with the completed requirement review and current verification evidence.
 
 This handbook covers installation, operation, account recovery, diagnosis, data protection, and software changes. It describes the current repository, not a verified public deployment. Named support contacts, the hosting provider, service commands, backup retention, and recovery targets still need to be assigned by the project/store owner.
 
-Use [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) for employee and manager instructions. See [DELIVERY.md](DELIVERY.md) for deployment context, [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) for the manual walkthrough, and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for implementation history. Older test totals in historical reports are not evidence of current coverage.
+Use [USER_DOCUMENTATION.md](USER_DOCUMENTATION.md) for employee and manager instructions. See [DELIVERY.md](DELIVERY.md) for deployment context, [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) for the reusable manual walkthrough, and the [capstone completion record](capstone/RUBRIC_TRACKER.md) for the completed requirement review.
 
 ## Contents
 
@@ -376,13 +376,13 @@ The local checkout also contains a dependency-free Node regression file that can
 node --test scripts/tests/editor-snapping.test.js
 ```
 
-The existing `.gitignore` excludes `tests.py`, `test_*.py`, `scripts/tests/`, and Node package manifests. Some tests remain locally or are already tracked; a fresh clone can discover fewer tests. Record the actual tests discovered and run. Do not claim the historical 105 Django/13 editor tests were reproduced, or prescribe `npm test` without the required manifests/suite. Reproducible CI requires an explicit project decision about publishing the excluded tests.
+The existing `.gitignore` excludes `tests.py`, `test_*.py`, `scripts/tests/`, and Node package manifests. Some tests remain locally or are already tracked; a fresh clone can discover fewer tests. Record the actual tests discovered and run. Use `npm test` only when the required manifests and suite are available.
 
-The latest October 25 run passed **69 Django tests**, including **23 account tests**. Account regressions cover the standalone help page, reset permissions/validation/login sessions, protected administrator targets, exact-username deletion, retained business history, CSRF, rejection of the removed endpoint, and ignored forged `is_active` form values. Django system checks, model/migration consistency, and whitespace checks also passed. This is the recorded implementation result, not a promise that every clone contains the same locally retained tests.
+See [README.md](../README.md#verification) for the final automated results and commands. Account regressions cover the standalone help page, reset permissions/validation/login sessions, protected administrator targets, exact-username deletion, retained business history, CSRF, rejection of the removed endpoint, and ignored forged `is_active` form values. Additional coverage includes employee cover positions, shift coverage counting, password policy, and login protection.
 
 ### Manual acceptance
 
-Follow [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) with fictional accounts covering all five roles. Verify login/password/logout, the separate forgotten-password help page, GM reset/validation/superuser restrictions, profile/availability, partial/full-day requests, assistant privacy, account guards, draft save/rollback/stale revisions, overrides, generation preserving work, both clear actions, publication privacy, and employee/team PDF scope.
+The [capstone completion record](capstone/RUBRIC_TRACKER.md) records the final requirement review and Dylan's testing confirmations. For future changes, follow [BROWSER_ACCEPTANCE.md](BROWSER_ACCEPTANCE.md) with fictional accounts covering all five roles. Verify login/password/logout, the separate forgotten-password help page, GM reset/validation/superuser restrictions, profile/availability, partial/full-day requests, assistant privacy, account guards, draft save/rollback/stale revisions, overrides, generation preserving work, both clear actions, publication privacy, and employee/team PDF scope.
 
 Check desktop, tablet, and phone sizes; pointer/touch, keyboard focus, sliders, labels, errors, internal scrolling, and actual PDF print layout. Record real screenshots/results and distinguish emulated from physical-device testing. Syntax and automated response tests do not establish visual acceptance.
 
@@ -436,4 +436,4 @@ The repository does not implement employee self-registration, forgotten-password
 
 Generation intentionally preserves all saved shifts, fills whole requirements, and adds at most one new shift per employee/day. Minimum/target/requested hours are goals. Manual reasons may permit availability, approved-time-off, overlap, and maximum-hour exceptions, but do not waive active status, qualifications, or valid times. Coverage gaps do not independently block publication, so managerial review remains necessary.
 
-Visual/device acceptance, representative store-load evaluation, and actual hosted-environment verification remain separate work. Record completed checks and unresolved limitations explicitly rather than carrying forward historical results as current evidence.
+Detailed per-device results and screenshots are not included in this checkout. For future changes or hosting rollout, record browser/device, workload, and deployed-environment results explicitly; use the reusable walkthrough and release procedure above.

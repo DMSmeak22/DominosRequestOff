@@ -13,6 +13,13 @@ def create_employee_profile(sender, instance, created, **kwargs):
     if created:
         EmployeeProfile.objects.create(
             user=instance,
-            employee_id=instance.username if len(instance.username) <= 20 and not EmployeeProfile.objects.filter(employee_id=instance.username).exists() else uuid4().hex[:20],
-            role='insider'
+            employee_id=(
+                instance.username
+                if len(instance.username) <= 20
+                and not EmployeeProfile.objects.filter(
+                    employee_id=instance.username
+                ).exists()
+                else uuid4().hex[:20]
+            ),
+            role="insider",
         )

@@ -6,13 +6,29 @@ from .models import TimeOffRequest
 
 
 class TimeOffRequestForm(forms.ModelForm):
-    start_time = TwelveHourTimeField(required=False, help_text="For partial days, use AM or PM, for example 9:30 AM.")
+    start_time = TwelveHourTimeField(
+        required=False, help_text="For partial days, use AM or PM, for example 9:30 AM."
+    )
     end_time = TwelveHourTimeField(required=False, help_text=END_TIME_HELP)
-    acknowledgment = forms.BooleanField(label="I understand this is a request and approval is not guaranteed.")
+    acknowledgment = forms.BooleanField(
+        label="I understand this is a request and approval is not guaranteed."
+    )
+
     class Meta:
         model = TimeOffRequest
-        fields = ["date_requested", "end_date", "full_day", "start_time", "end_time", "reason"]
-        labels = {"date_requested": "Start date", "end_date": "End date (leave blank for one day)", "full_day": "Full day off"}
+        fields = [
+            "date_requested",
+            "end_date",
+            "full_day",
+            "start_time",
+            "end_time",
+            "reason",
+        ]
+        labels = {
+            "date_requested": "Start date",
+            "end_date": "End date (leave blank for one day)",
+            "full_day": "Full day off",
+        }
         widgets = {
             "date_requested": forms.DateInput(attrs={"type": "date"}),
             "end_date": forms.DateInput(attrs={"type": "date"}),

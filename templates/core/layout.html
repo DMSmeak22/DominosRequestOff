@@ -1,26 +1,43 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Domino's Scheduler{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
-    {% block extra_styles %}{% endblock %}
-</head>
-<body>
-<header class="site-header"><div class="site-header-inner">
-    <div class="brand-block"><h1 class="brand-title">{% block heading %}Domino's Scheduler{% endblock %}</h1></div>
-    <nav class="site-nav" aria-label="Main navigation">
-        <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
-        <a class="secondary" href="{% url 'scheduling:employee' %}">My Schedule</a>
-        {% if user.employeeprofile.is_manager %}<a class="secondary" href="{% url 'scheduling:employee' %}?scope=all">Staff Schedule</a>{% endif %}
-        {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="secondary">Log Out</button></form>{% endif %}
-    </nav>
-</div></header>
-<main class="page-shell">
-    {% if messages %}<section class="messages" aria-live="polite">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</section>{% endif %}
-    {% block content %}{% endblock %}
-</main>
-</body>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Domino's Scheduler{% endblock %}</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}">
+        {% block extra_styles %}{% endblock %}
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">{% block heading %}Domino's Scheduler{% endblock %}</h1>
+                </div>
+                <nav class="site-nav" aria-label="Main navigation">
+                    <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
+                    <a class="secondary" href="{% url 'scheduling:employee' %}">My Schedule</a>
+                    {% if user.employeeprofile.is_manager %}
+                        <a class="secondary" href="{% url 'scheduling:employee' %}?scope=all">Staff Schedule</a>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="secondary">Log Out</button>
+                        </form>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+        <main class="page-shell">
+            {% if messages %}
+                <section class="messages" aria-live="polite">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </body>
 </html>

@@ -1,37 +1,31 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<h1>Request Off</h1>
-
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Submit Request</button>
-</form>
-
-<hr>
-
-<h2>Your Requests</h2>
-
-{% if requests %}
-<table border="1" cellpadding="8">
-    <tr>
-        <th>Date Requested</th>
-        <th>Reason</th>
-        <th>Status</th>
-        <th>Submitted</th>
-    </tr>
-
-    {% for request in requests %}
-    <tr>
-        <td>{{ request.date_requested }}</td>
-        <td>{{ request.reason }}</td>
-        <td>{{ request.get_status_display }}</td>
-        <td>{{ request.submitted_at }}</td>
-    </tr>
-    {% endfor %}
-</table>
-{% else %}
-<p>You have not submitted any request-off forms yet.</p>
-{% endif %}
+    <h1>Request Off</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Submit Request</button>
+    </form>
+    <hr>
+    <h2>Your Requests</h2>
+    {% if requests %}
+        <table border="1" cellpadding="8">
+            <tr>
+                <th>Date Requested</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Submitted</th>
+            </tr>
+            {% for request in requests %}
+                <tr>
+                    <td>{{ request.date_requested }}</td>
+                    <td>{{ request.reason }}</td>
+                    <td>{{ request.get_status_display }}</td>
+                    <td>{{ request.submitted_at }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>You have not submitted any request-off forms yet.</p>
+    {% endif %}
 {% endblock %}

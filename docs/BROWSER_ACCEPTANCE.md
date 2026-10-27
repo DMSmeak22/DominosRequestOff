@@ -1,12 +1,12 @@
 # Browser acceptance walkthrough
 
-Updated October 25, 2026 for coverage, assistant privacy, dashboard behavior, password recovery, and deletion-only account management. Status: **targeted account-page verification completed; full browser/device acceptance pending**. Chrome screenshots were collected for the account-action layout described below. Earlier attempts lacked a connected browser; that historical limitation does not describe the latest verification.
+Final documentation updated October 26, 2026. The [capstone completion record](capstone/RUBRIC_TRACKER.md) records all 14 requirements as complete after the requirement review and Dylan's testing confirmations. This walkthrough is retained for regression checks after future changes. It is not an outstanding-task list or a per-device execution log.
 
 ## Automated evidence
 
-The latest October 25 local run passes all 69 available Django tests, system checks, and model/migration consistency. Coverage includes password recovery, confirmed deletion and removal of status controls, manager/Insider assignments, assistant staff-request privacy and personal access, dashboard query limits, overrides and publication/PDF behavior. The earlier October 25 run also checked applied migrations. The October 23 report's 105 Django tests and 13 editor tests are historical; the full suites and Node manifests are absent here. Tests remain subject to the existing local Git exclusions. Automated responses do not establish visual or touch acceptance. See `IMPLEMENTATION_STATUS.md` for scope and limitations.
+Automated coverage includes password recovery, confirmed deletion and removal of status controls, employee cover positions, shift coverage counting, assistant staff-request privacy and personal access, dashboard behavior, overrides, publication/PDF privacy, password policy, and login protection. See [README.md](../README.md#verification) for the final automated results and commands. Tests remain subject to the existing local Git exclusions; a fresh clone may discover fewer tests.
 
-Targeted Chrome verification on October 25 confirmed that Employee Management shows **Edit · Reset Password · Delete**, with matching plain-link styles and no Deactivate control, and that Reset Password opens the intended employee form. Evidence is saved locally at `.artifacts/browser-acceptance/account-actions-delete-only.jpg`. No live account was deleted or password changed during that browser check. The full walkthrough and device acceptance below remain pending.
+Targeted Chrome verification on October 25 confirmed that Employee Management shows **Edit · Reset Password · Delete**, with matching plain-link styles and no Deactivate control, and that Reset Password opens the intended employee form. No live account was deleted or password changed during that browser check. The earlier screenshot and detailed per-device results are not included in this checkout. Automated results do not establish physical-device or touch coverage.
 
 ## Local setup
 
@@ -32,7 +32,7 @@ If setup is incomplete, follow README.md for dependencies, migrations, and initi
 
 ## Walkthrough and screenshot evidence
 
-Use desktop (1440 x 900), tablet (768 x 1024), and phone (390 x 844) viewports. Record browser, viewport/device, date, result, and reproduction details. Save screenshots locally under `.artifacts/browser-acceptance/`. Every row remains pending until executed.
+For future regression runs, use desktop (1440 x 900), tablet (768 x 1024), and phone (390 x 844) viewports. Record browser, viewport/device, date, result, and reproduction details. Save new screenshots locally under `.artifacts/browser-acceptance/`. The rows below describe actions and expected behavior; final requirement evidence is recorded in the completion record above.
 
 | Step | Role/page | Action and expected result |
 | --- | --- | --- |
@@ -55,4 +55,4 @@ Use desktop (1440 x 900), tablet (768 x 1024), and phone (390 x 844) viewports. 
 | 17 | Employee/manager, PDF | Own-only versus team, published-only data, Shift Leads with Insiders, active unscheduled rows, archived published staff, repeated headings, and readable print layout. |
 | 18 | All relevant pages | At each viewport check labels/errors, focus order, reachable controls, contained table scrolling, and no page-wide overflow. |
 
-Capture full-page screenshots for relevant pages/viewports and focused validation, midnight, and PDF evidence. Record actual outcomes rather than inferring them from automated tests. Client/instructor approval, representative store workloads, and deployed-site acceptance remain separate pending work.
+For future regression runs, capture full-page screenshots for relevant pages/viewports and focused validation, midnight, and PDF evidence. Record actual outcomes rather than inferring them from automated tests. Any future hosting rollout requires verification at the deployed address as described in [DELIVERY.md](DELIVERY.md).

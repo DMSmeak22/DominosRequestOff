@@ -1,12 +1,93 @@
 {% extends 'core/layout.html' %}
 {% load clock %}
-{% block title %}Weekly Schedule{% endblock %}
-{% block heading %}Weekly Schedule{% endblock %}
+{% block title %}
+    Weekly Schedule
+{% endblock %}
+{% block heading %}
+    Weekly Schedule
+{% endblock %}
 {% block content %}
-<section class="panel"><h2>{% if all_staff %}Staff schedule{% else %}Your schedule{% endif %} · Week of {{ selected_week }}</h2>
-<nav class="week-navigation" aria-label="Schedule weeks"><a href="?week_start={{ previous_week|date:'Y-m-d' }}{% if all_staff %}&scope=all{% endif %}">← Previous week</a><a href="?{% if all_staff %}scope=all{% endif %}">Current week</a><a href="?week_start={{ next_week|date:'Y-m-d' }}{% if all_staff %}&scope=all{% endif %}">Next week →</a></nav>
-<form method="get" class="compact-form stack-form"><label for="calendar-week">Week containing</label><input id="calendar-week" type="date" name="week_start" value="{{ selected_week|date:'Y-m-d' }}">{% if all_staff %}<input type="hidden" name="scope" value="all">{% endif %}<button class="button">View Week</button></form>
-{% if schedule %}<p><a class="button secondary" href="{% url 'scheduling:pdf' %}?week_start={{ selected_week|date:'Y-m-d' }}">{% if user.employeeprofile.is_manager %}Print / Download Team Schedule PDF{% else %}Print / Download My Schedule PDF{% endif %}</a></p><p>Published {{ schedule.published_at }}. Schedule changes appear here when republished.</p>{% else %}<p>No schedule has been published for this week.</p>{% endif %}</section>
-<section class="calendar section-gap" aria-label="Weekly calendar">{% for day in days %}<article class="panel calendar-day"><h3>{{ day.label }}</h3><p class="muted">{{ day.date|date:'M j' }}</p>{% for shift in day.shifts %}<div class="shift-card">{% if all_staff %}<strong>{{ shift.employee.display_name }}</strong><br>{% endif %}{{ shift.start_time|time:'g:i A' }}–{{ shift.end_time|end_clock }}<br>{{ shift.get_position_display }}{% if shift.manager_coverage %} · Manager coverage{% endif %}</div>{% empty %}<p class="muted">No shifts</p>{% endfor %}</article>{% endfor %}</section>
-<section class="panel section-gap"><h2>Shift list</h2><div class="table-scroll"><table class="table"><thead><tr><th>Date</th>{% if all_staff %}<th>Employee</th>{% endif %}<th>Start</th><th>End</th><th>Position</th></tr></thead><tbody>{% for shift in shifts %}<tr><td>{{ shift.shift_date }}</td>{% if all_staff %}<td>{{ shift.employee.display_name }}</td>{% endif %}<td>{{ shift.start_time|time:'g:i A' }}</td><td>{{ shift.end_time|end_clock }}</td><td>{{ shift.get_position_display }}{% if shift.manager_coverage %} (manager coverage){% endif %}</td></tr>{% empty %}<tr><td colspan="4">No published shifts for this selection.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="panel">
+        <h2>{% if all_staff %}Staff schedule{% else %}Your schedule{% endif %} · Week of {{ selected_week }}</h2>
+        <nav class="week-navigation" aria-label="Schedule weeks">
+            <a
+                href="?week_start={{ previous_week|date:'Y-m-d' }}{% if all_staff %}&scope=all{% endif %}"
+            >← Previous week</a>
+            <a href="?{% if all_staff %}scope=all{% endif %}">Current week</a>
+            <a href="?week_start={{ next_week|date:'Y-m-d' }}{% if all_staff %}&scope=all{% endif %}">Next week →</a>
+        </nav>
+        <form method="get" class="compact-form stack-form">
+            <label for="calendar-week">Week containing</label>
+            <input id="calendar-week" type="date" name="week_start" value="{{ selected_week|date:'Y-m-d' }}">
+            {% if all_staff %}
+                <input type="hidden" name="scope" value="all">
+            {% endif %}
+            <button class="button">View Week</button>
+        </form>
+        {% if schedule %}
+            <p><a class="button secondary" href="{% url 'scheduling:pdf' %}?week_start={{ selected_week|date:'Y-m-d' }}">{% if user.employeeprofile.is_manager %}Print / Download Team Schedule PDF{% else %}Print / Download My Schedule PDF{% endif %}</a></p>
+            <p>Published {{ schedule.published_at }}. Schedule changes appear here when republished.</p>
+        {% else %}
+            <p>No schedule has been published for this week.</p>
+        {% endif %}
+    </section>
+    <section class="calendar section-gap" aria-label="Weekly calendar">
+        {% for day in days %}
+            <article class="panel calendar-day">
+                <h3>{{ day.label }}</h3>
+                <p class="muted">{{ day.date|date:'M j' }}</p>
+                {% for shift in day.shifts %}
+                    <div class="shift-card">
+                        {% if all_staff %}
+                            <strong>{{ shift.employee.display_name }}</strong>
+                            <br>
+                        {% endif %}
+                        {{ shift.start_time|time:'g:i A' }}–{{ shift.end_time|end_clock }}
+                        <br>
+                        {{ shift.get_position_display }}
+                        {% if shift.manager_coverage %}
+                            · Manager coverage
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="muted">No shifts</p>
+                {% endfor %}
+            </article>
+        {% endfor %}
+    </section>
+    <section class="panel section-gap">
+        <h2>Shift list</h2>
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        {% if all_staff %}
+                            <th>Employee</th>
+                        {% endif %}
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Position</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shift in shifts %}
+                        <tr>
+                            <td>{{ shift.shift_date }}</td>
+                            {% if all_staff %}
+                                <td>{{ shift.employee.display_name }}</td>
+                            {% endif %}
+                            <td>{{ shift.start_time|time:'g:i A' }}</td>
+                            <td>{{ shift.end_time|end_clock }}</td>
+                            <td>{{ shift.get_position_display }}{% if shift.manager_coverage %} (manager coverage){% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4">No published shifts for this selection.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

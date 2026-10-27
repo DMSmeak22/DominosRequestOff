@@ -1,32 +1,32 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Employee</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}">
-</head>
-<body>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <div class="brand-block">
-                <h1 class="brand-title">Edit Employee</h1>
-                <p class="brand-subtitle">Username {{ employee_profile.user.username }}</p>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Edit Employee</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}">
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">Edit Employee</h1>
+                    <p class="brand-subtitle">Username {{ employee_profile.user.username }}</p>
+                </div>
+                <nav class="site-nav">
+                    <a class="secondary" href="{% url 'employee_management' %}">Back to Employees</a>
+                </nav>
             </div>
-            <nav class="site-nav">
-                <a class="secondary" href="{% url 'employee_management' %}">Back to Employees</a>
-            </nav>
-        </div>
-    </header>
-    <main class="page-shell">
-        <section class="panel" style="max-width: 760px;">
-            <form method="post" class="stack-form">
-                {% csrf_token %}
-                {% include 'accounts/account_form_fields.html' %}
-                <button type="submit" class="button">Save Changes</button>
-            </form>
-        </section>
-    </main>
-</body>
+        </header>
+        <main class="page-shell">
+            <section class="panel" style="max-width: 760px;">
+                <form method="post" class="stack-form">
+                    {% csrf_token %}
+                    {% include 'accounts/account_form_fields.html' %}
+                    <button type="submit" class="button">Save Changes</button>
+                </form>
+            </section>
+        </main>
+    </body>
 </html>

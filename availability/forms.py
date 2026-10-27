@@ -15,7 +15,11 @@ class AvailabilityTimeField(forms.TypedChoiceField):
         # Coerce nonempty ISO option values into stored clock times.
         # Inputs: Coercion callback receives value: selected ISO time text; the enclosing call initializes the optional field.
         # Output: Callback returns datetime.time or raises ValueError for invalid text; blank field input resolves to None.
-        super().__init__(required=False, coerce=lambda value: time.fromisoformat(value), empty_value=None)
+        super().__init__(
+            required=False,
+            coerce=lambda value: time.fromisoformat(value),
+            empty_value=None,
+        )
         self.set_choices()
 
     # Populate time choices while retaining any saved off-increment time.
@@ -25,7 +29,14 @@ class AvailabilityTimeField(forms.TypedChoiceField):
         values = {time(m // 60, m % 60) for m in range(0, 1440, 15)}
         if saved is not None:
             values.add(saved)
-        self.choices = [("", "Choose time")] + [(t.isoformat(), t.strftime("%I:%M %p").lstrip("0") + (" (end of day)" if self.end and t == time(0) else "")) for t in sorted(values)]
+        self.choices = [("", "Choose time")] + [
+            (
+                t.isoformat(),
+                t.strftime("%I:%M %p").lstrip("0")
+                + (" (end of day)" if self.end and t == time(0) else ""),
+            )
+            for t in sorted(values)
+        ]
 
     # Convert a saved time into the selector option format.
     # Inputs: self: field; value: datetime.time or an already prepared form value.
@@ -57,6 +68,7 @@ class AvailabilityForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("start_time", "end_time"):
             self.fields[name].set_choices(getattr(self.instance, name, None))
+
     class Meta:
         model = Availability
         fields = ["is_available", "start_time", "end_time"]
@@ -72,7 +84,9 @@ class AvailabilityForm(forms.ModelForm):
 
         if is_available:
             if not start_time or not end_time:
-                raise forms.ValidationError("Available days need both a start and end time.")
+                raise forms.ValidationError(
+                    "Available days need both a start and end time."
+                )
             if not valid_interval(start_time, end_time):
                 raise forms.ValidationError("Start time must be earlier than end time.")
         else:

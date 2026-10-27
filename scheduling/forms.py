@@ -17,11 +17,21 @@ class WeeklyScheduleForm(forms.ModelForm):
 
 
 class ScheduledShiftForm(forms.ModelForm):
-    start_time = TwelveHourTimeField(help_text="Earliest start: 12:01 AM. Include AM or PM.")
+    start_time = TwelveHourTimeField(
+        help_text="Earliest start: 12:01 AM. Include AM or PM."
+    )
     end_time = TwelveHourTimeField(help_text=END_TIME_HELP)
+
     class Meta:
         model = ScheduledShift
-        fields = ["employee", "day", "start_time", "end_time", "position", "manager_coverage"]
+        fields = [
+            "employee",
+            "day",
+            "start_time",
+            "end_time",
+            "position",
+            "manager_coverage",
+        ]
 
     # Initialize a shift form with the canonical weekday choices.
     # Inputs: self: form; *args/**kwargs: standard ModelForm data, instance, and rendering options.
@@ -32,7 +42,9 @@ class ScheduledShiftForm(forms.ModelForm):
 
 
 class CoverageSlotForm(forms.ModelForm):
-    start_time = TwelveHourTimeField(help_text="Earliest start: 12:01 AM. Include AM or PM.")
+    start_time = TwelveHourTimeField(
+        help_text="Earliest start: 12:01 AM. Include AM or PM."
+    )
     end_time = TwelveHourTimeField(help_text=END_TIME_HELP)
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
 
@@ -48,7 +60,9 @@ class CoverageSlotForm(forms.ModelForm):
         self.schedule = schedule
         if schedule:
             self.instance.schedule = schedule
-            self.fields["date"].initial = self.instance.shift_date if self.instance.pk else schedule.week_start
+            self.fields["date"].initial = (
+                self.instance.shift_date if self.instance.pk else schedule.week_start
+            )
 
     # Translate a selected coverage date to a weekday inside the chosen week.
     # Inputs: self: bound form with cleaned date and optional schedule context.

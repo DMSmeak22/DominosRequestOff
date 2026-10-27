@@ -1,77 +1,82 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee Management</title>
-    <link rel="stylesheet" href="{% static 'core/site.css' %}?v=20261025-secondary-buttons-1">
-</head>
-<body>
-    <header class="site-header">
-        <div class="site-header-inner">
-            <div class="brand-block">
-                <h1 class="brand-title">Employee Management</h1>
-                <p class="brand-subtitle">Manage employee accounts and contact information.</p>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Employee Management</title>
+        <link rel="stylesheet" href="{% static 'core/site.css' %}?v=20261025-secondary-buttons-1">
+    </head>
+    <body>
+        <header class="site-header">
+            <div class="site-header-inner">
+                <div class="brand-block">
+                    <h1 class="brand-title">Employee Management</h1>
+                    <p class="brand-subtitle">Manage employee accounts and contact information.</p>
+                </div>
+                <nav class="site-nav">
+                    <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
+                    {% if user.employeeprofile.is_general_manager %}
+                        <a href="{% url 'create_employee' %}">Create Employee Account</a>
+                    {% endif %}
+                </nav>
             </div>
-            <nav class="site-nav">
-                <a class="secondary" href="{% url 'dashboard' %}">Dashboard</a>
-                {% if user.employeeprofile.is_general_manager %}<a href="{% url 'create_employee' %}">Create Employee Account</a>{% endif %}
-            </nav>
-        </div>
-    </header>
-    <main class="page-shell">
-        {% if messages %}
-            <section class="messages">
-                {% for message in messages %}
-                    <div class="message {{ message.tags }}">{{ message }}</div>
-                {% endfor %}
-            </section>
-        {% endif %}
-        <section class="table-wrap">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Username</th>
-                        <th>Name</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for employee in employees %}
-                        <tr>
-                            <td>{{ employee.user.username }}</td>
-                            <td>{{ employee.display_name }}</td>
-                            <td>{{ employee.get_role_display }}</td>
-                            <td>{% if employee.user.is_active %}Active{% else %}Inactive{% endif %}</td>
-                            <td>
-                                {% if employee.user.is_superuser and not user.is_superuser %}
-                                    Superuser only
-                                {% elif user.employeeprofile.is_general_manager %}
-                                    <a href="{% url 'edit_employee' employee.user.id %}">Edit</a> ·
-                                    {% if employee.user != user %}
-                                        <a href="{% url 'reset_employee_password' employee.user.id %}" aria-label="Reset password for {{ employee.user.username }}">Reset Password</a> ·
-                                        <a href="{% url 'delete_employee' employee.user.id %}">Delete</a>
-                                    {% else %}
-                                        <a href="{% url 'password_change' %}">Change Password</a>
-                                    {% endif %}
-                                {% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}
-                                    <a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>
-                                {% else %}
-                                    General manager only
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="5">No employees found.</td>
-                        </tr>
+        </header>
+        <main class="page-shell">
+            {% if messages %}
+                <section class="messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">{{ message }}</div>
                     {% endfor %}
-                </tbody>
-            </table>
-        </section>
-    </main>
-</body>
+                </section>
+            {% endif %}
+            <section class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in employees %}
+                            <tr>
+                                <td>{{ employee.user.username }}</td>
+                                <td>{{ employee.display_name }}</td>
+                                <td>{{ employee.get_role_display }}</td>
+                                <td>{% if employee.user.is_active %}Active{% else %}Inactive{% endif %}</td>
+                                <td>
+                                    {% if employee.user.is_superuser and not user.is_superuser %}
+                                        Superuser only
+                                    {% elif user.employeeprofile.is_general_manager %}
+                                        <a href="{% url 'edit_employee' employee.user.id %}">Edit</a> ·
+                                        {% if employee.user != user %}
+                                            <a
+                                                href="{% url 'reset_employee_password' employee.user.id %}"
+                                                aria-label="Reset password for {{ employee.user.username }}"
+                                            >Reset Password</a> ·
+                                            <a href="{% url 'delete_employee' employee.user.id %}">Delete</a>
+                                        {% else %}
+                                            <a href="{% url 'password_change' %}">Change Password</a>
+                                        {% endif %}
+                                    {% elif not employee.is_manager and not employee.user.is_staff and not employee.user.is_superuser %}
+                                        <a href="{% url 'edit_employee' employee.user.id %}">Edit details</a>
+                                    {% else %}
+                                        General manager only
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">No employees found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </body>
 </html>

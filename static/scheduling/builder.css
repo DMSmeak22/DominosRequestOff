@@ -1,22 +1,101 @@
 /* Schedule builder layout. */
-.builder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.builder-actions form, .staffing-table form { margin: 0; }
-.builder-disclosure > summary { font-size: 1.15rem; font-weight: 700; }
-.summary-stat { display: inline-block; font-size: .9rem; font-weight: 400; color: var(--muted); margin-left: .65rem; }
-.summary-stat.issue-note { color: #8c2032; }
-.builder-disclosure[open] > summary { margin-bottom: 1rem; }
-.staffing-days { margin-top: 1rem; }
-.staffing-day-picker { gap: .35rem; }
-.staffing-day-picker .day-tab { padding: .5rem .7rem; font-size: .9rem; }
-.day-tab[aria-pressed="true"] { background: var(--brand-blue); color: white; }
-.staffing-table td, .staffing-table th { padding: .55rem .65rem; white-space: nowrap; }
-.staffing-table .compact-button { padding: .35rem .65rem; font-size: .8rem; }
-.editor-help { margin-bottom: 1rem; }
-#coverage-issues > .table-scroll { max-height: 280px; overflow-y: auto; }
-.publish-panel { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
-.publish-panel h2, .publish-panel p { margin: .3rem 0; }
-.builder-disclosure { scroll-margin-top: 1rem; }
+.builder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+}
+
+.builder-actions form,
+.staffing-table form {
+    margin: 0;
+}
+
+.builder-disclosure>summary {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.summary-stat {
+    display: inline-block;
+    font-size: .9rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: .65rem;
+}
+
+.summary-stat.issue-note {
+    color: #8c2032;
+}
+
+.builder-disclosure[open]>summary {
+    margin-bottom: 1rem;
+}
+
+.staffing-days {
+    margin-top: 1rem;
+}
+
+.staffing-day-picker {
+    gap: .35rem;
+}
+
+.staffing-day-picker .day-tab {
+    padding: .5rem .7rem;
+    font-size: .9rem;
+}
+
+.day-tab[aria-pressed="true"] {
+    background: var(--brand-blue);
+    color: white;
+}
+
+.staffing-table td,
+.staffing-table th {
+    padding: .55rem .65rem;
+    white-space: nowrap;
+}
+
+.staffing-table .compact-button {
+    padding: .35rem .65rem;
+    font-size: .8rem;
+}
+
+.editor-help {
+    margin-bottom: 1rem;
+}
+
+#coverage-issues>.table-scroll {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.publish-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.publish-panel h2,
+.publish-panel p {
+    margin: .3rem 0;
+}
+
+.builder-disclosure {
+    scroll-margin-top: 1rem;
+}
+
 @media (max-width: 600px) {
-    .builder-disclosure > summary .summary-stat { display: block; margin: .4rem 0 0 1rem; }
-    .builder-actions > button, .builder-actions > form, .builder-actions > form > button { width: 100%; }
+    .builder-disclosure>summary .summary-stat {
+        display: block;
+        margin: .4rem 0 0 1rem;
+    }
+
+    .builder-actions>button,
+    .builder-actions>form,
+    .builder-actions>form>button {
+        width: 100%;
+    }
 }

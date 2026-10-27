@@ -14,13 +14,13 @@ class PasswordLengthValidator:
     # Output: Returns None for 15-64 Unicode characters; raises ValidationError with code password_length otherwise.
     def validate(self, password, user=None):
         if not 15 <= len(password) <= 64:
-            raise ValidationError(self.get_help_text(), code='password_length')
+            raise ValidationError(self.get_help_text(), code="password_length")
 
     # Describe the password length and character policy for forms and commands.
     # Inputs: self: validator; no additional arguments or user-specific state required.
     # Output: Returns a help string explaining the 15-64 character limit and allowance for spaces and unrestricted character types.
     def get_help_text(self):
-        return 'Your password must contain 15–64 characters. Spaces are allowed; no uppercase, number, or symbol is required.'
+        return "Your password must contain 15–64 characters. Spaces are allowed; no uppercase, number, or symbol is required."
 
     # Schedule account-lockout cleanup after a successful password change commits.
     # Inputs: self: validator; password: replacement value, unused here; user: optional User whose username identifies the throttle record.
@@ -43,8 +43,10 @@ class PasswordLengthValidator:
 @lru_cache(maxsize=1)
 def _read_blocklist(filename, modified_ns, size):
     # Preserve spaces and compare whole passwords, never individual words.
-    with open(filename, encoding='utf-8') as source:
-        return frozenset(line.rstrip('\r\n').casefold() for line in source if line.rstrip('\r\n'))
+    with open(filename, encoding="utf-8") as source:
+        return frozenset(
+            line.rstrip("\r\n").casefold() for line in source if line.rstrip("\r\n")
+        )
 
 
 class PasswordBlocklistValidator:
@@ -58,17 +60,25 @@ class PasswordBlocklistValidator:
         try:
             file_path = Path(filename)
             stat = file_path.stat()
-            blocked = _read_blocklist(str(file_path.resolve()), stat.st_mtime_ns, stat.st_size)
+            blocked = _read_blocklist(
+                str(file_path.resolve()), stat.st_mtime_ns, stat.st_size
+            )
         except (OSError, UnicodeError) as error:
-            raise ImproperlyConfigured('The configured password blocklist must be a readable UTF-8 file.') from error
+            raise ImproperlyConfigured(
+                "The configured password blocklist must be a readable UTF-8 file."
+            ) from error
         if password.casefold() in blocked:
             raise ValidationError(
-                'This password is on the blocked-password list. Choose a different password or a longer passphrase.',
-                code='password_blocked',
+                "This password is on the blocked-password list. Choose a different password or a longer passphrase.",
+                code="password_blocked",
             )
 
     # Describe the blocklist restriction when a blocklist is configured.
     # Inputs: self: validator; reads PASSWORD_BLOCKLIST_PATH from Django settings.
     # Output: Returns the blocklist help string when enabled, otherwise an empty string.
     def get_help_text(self):
-        return 'Passwords on the configured blocked-password list cannot be used.' if settings.PASSWORD_BLOCKLIST_PATH else ''
+        return (
+            "Passwords on the configured blocked-password list cannot be used."
+            if settings.PASSWORD_BLOCKLIST_PATH
+            else ""
+        )

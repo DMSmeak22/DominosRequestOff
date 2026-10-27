@@ -1,67 +1,244 @@
 {% extends 'core/layout.html' %}
 {% load clock static %}
-{% block title %}Schedule Builder{% endblock %}
-{% block heading %}Schedule Builder{% endblock %}
-{% block extra_styles %}<link rel="stylesheet" href="{% static 'scheduling/builder.css' %}?v=20261024-layout-1">{% endblock %}
+{% block title %}
+Schedule Builder
+{% endblock %}
+{% block heading %}
+Schedule Builder
+{% endblock %}
+{% block extra_styles %}
+<link rel="stylesheet" href="{% static 'scheduling/builder.css' %}?v=20261024-layout-1">
+{% endblock %}
 {% block content %}
 <section class="panel">
-<div class="page-title-row"><div><h2>Week of {{ selected_week }}</h2>
-<p>{% if schedule.published %}Last published {{ schedule.published_at }}. {% if schedule.has_draft_changes %}<strong>Unpublished changes</strong>{% else %}Draft matches publication.{% endif %}{% else %}Unpublished draft{% endif %}</p>
-{% if not can_edit %}<p><strong>Read-only draft.</strong> Assistant Managers may review schedules and weekly hours.</p>{% else %}<p>Edit the draft, check coverage, then publish when ready.</p>{% endif %}
-<p class="muted">{{ weekly_blocks|length }} staffing block{{ weekly_blocks|length|pluralize }} applied · <a href="#weekly-requirements">Review requirements</a>{% if can_edit %} · <a href="#staffing-template">Manage template</a>{% endif %}</p></div>
-<form method="get" class="stack-form"><label for="week_start">Week containing</label><input id="week_start" name="week_start" type="date" value="{{ selected_week|date:'Y-m-d' }}"><button class="button">Load Week</button></form></div>
+    <div class="page-title-row">
+        <div>
+            <h2>Week of {{ selected_week }}</h2>
+            <p>
+                {% if schedule.published %}
+                    Last published {{ schedule.published_at }}.
+                    {% if schedule.has_draft_changes %}
+                        <strong>Unpublished changes</strong>
+                    {% else %}
+                        Draft matches publication.
+                    {% endif %}
+                {% else %}
+                    Unpublished draft
+                {% endif %}
+            </p>
+            {% if not can_edit %}
+            <p><strong>Read-only draft.</strong> Assistant Managers may review schedules and weekly hours.</p>
+            {% else %}
+            <p>Edit the draft, check coverage, then publish when ready.</p>
+            {% endif %}
+            <p class="muted">{{ weekly_blocks|length }} staffing block{{ weekly_blocks|length|pluralize }} applied · <a
+                    href="#weekly-requirements">Review requirements</a>{% if can_edit %} · <a
+                    href="#staffing-template">Manage template</a>{% endif %}</p>
+        </div>
+        <form method="get" class="stack-form">
+            <label for="week_start">Week containing</label>
+            <input id="week_start" name="week_start" type="date" value="{{ selected_week|date:'Y-m-d' }}">
+            <button class="button">Load Week</button>
+        </form>
+    </div>
 </section>
-
 <details class="panel section-gap builder-disclosure" id="coverage-issues" {% if coverage_gaps %}open{% endif %}>
-<summary>Coverage issues <span class="summary-stat {% if coverage_gaps %}issue-note{% endif %}">{% if coverage_gaps %}{{ coverage_gaps|length }} coverage gap{{ coverage_gaps|length|pluralize }}{% elif weekly_blocks %}All staffing periods covered{% else %}No requirements applied{% endif %}</span></summary>
-<p class="muted" id="coverage-state">Saved draft coverage. Each gap is a continuous shortage of the same position and number of employees. See All coverage checks for detailed staffing totals.</p>
-{% if coverage_gaps %}
-{% include 'scheduling/coverage_gaps.html' with gaps=coverage_gaps %}{% else %}<p>No coverage gaps to review.</p>{% endif %}
-<details><summary>All coverage checks</summary>{% include 'scheduling/coverage_table.html' with rows=coverage_rows %}</details>
+    <summary>Coverage issues
+        <span class="summary-stat {% if coverage_gaps %}issue-note{% endif %}">
+            {% if coverage_gaps %}
+                {{ coverage_gaps|length }} coverage gap{{ coverage_gaps|length|pluralize }}
+            {% elif weekly_blocks %}
+                All staffing periods covered
+            {% else %}
+                No requirements applied
+            {% endif %}
+        </span>
+    </summary>
+    <p class="muted" id="coverage-state">Saved draft coverage. Each gap is a continuous shortage of the same position
+        and number of employees. See All coverage checks for detailed staffing totals.</p>
+    {% if coverage_gaps %}
+    {% include 'scheduling/coverage_gaps.html' with gaps=coverage_gaps %}
+    {% else %}
+    <p>No coverage gaps to review.</p>
+    {% endif %}
+    <details>
+        <summary>All coverage checks</summary>
+        {% include 'scheduling/coverage_table.html' with rows=coverage_rows %}
+    </details>
 </details>
-
-<section class="panel section-gap"><h2>Draft shifts</h2>
-{% if can_edit %}
-<div class="builder-actions" aria-label="Draft actions">
-<button class="button" form="draft-form" name="action" value="save" id="save-draft" disabled>Save Draft</button>
-<form method="post">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<button class="button" name="action" value="generate">Generate Draft</button></form>
-<form method="post" id="clear-day-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<input type="hidden" name="day" id="clear-day-value" value="monday"><input type="hidden" name="preview_shifts" id="clear-day-preview"><button class="button secondary" name="action" value="clear_day" id="clear-day" aria-describedby="clear-day-description" disabled>Clear Chosen Day</button></form>
-<form method="post" id="clear-schedule-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<button class="button secondary" name="action" value="clear_schedule" aria-describedby="clear-schedule-description">Clear Schedule</button></form>
-</div>
-<p class="muted" id="clear-day-description">Clear removes saved draft shifts on the selected day; requirements and published shifts are retained.</p>
-<p class="muted" id="clear-schedule-description">Clear Schedule removes all saved draft shifts and unsaved preview edits for the week of {{ selected_week }}. Staffing requirements and the published schedule are retained.</p>
-<p class="muted">Generation fills whole staffing shifts, preserving saved work and adding at most one shift per employee per day. Save edits before generating. Clear Chosen Day removes that day's saved and preview shifts while retaining unsaved edits on other days.</p>
-<form method="post" id="draft-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<input type="hidden" name="shifts" id="shift-payload">
-<section id="visual-editor" hidden aria-label="Visual schedule editor"><div class="editor-tabs" role="tablist" aria-label="Select a scheduling day"></div>
-<p id="draft-state" role="status" aria-live="polite"></p>
-<details class="editor-help"><summary>Editor controls and scheduling rules</summary><p>Dragging, sliders, and keyboard adjustments snap shift times to 15-minute increments. Arrow keys move a focused bar; Shift adjusts its end, Alt its start. Edited shifts last at least 15 minutes, with starts from 12:15 AM through midnight ending the selected day.</p><p>Existing saved times are retained until you adjust a shift. Manual exceptions to availability, approved time off, overlaps, and maximum weekly hours require a reason and count toward saved staffing coverage. Automatic generation enforces all these restrictions. Position qualifications and valid times remain required.</p></details>
-<div class="editor-layout"><section id="day-timeline" role="tabpanel" tabindex="0"></section><aside id="constraint-panel" class="constraint-panel" aria-label="Employee constraints and requests"></aside></div></section>
-<noscript><p>Enable JavaScript to use the shift sliders. The saved draft is listed below.</p></noscript>
-</form>
-{% endif %}
-<details {% if not can_edit %}open{% endif %}><summary>Saved draft shift list <span class="summary-stat">{{ draft_shifts|length }} shift{{ draft_shifts|length|pluralize }}</span></summary><div class="table-scroll"><table class="table"><thead><tr><th>Employee</th><th>Day</th><th>Time</th><th>Position</th></tr></thead><tbody>{% for shift in draft_shifts %}<tr><td>{{ shift.employee.display_name }}</td><td>{{ shift.get_day_display }}</td><td>{{ shift.start_time|time:'g:i A' }} - {{ shift.end_time|end_clock }}</td><td>{{ shift.get_position_display }}{% if shift.manager_coverage %} (manager coverage){% endif %}</td></tr>{% empty %}<tr><td colspan="4">No saved shifts.</td></tr>{% endfor %}</tbody></table></div></details></section>
-
-<details class="panel section-gap builder-disclosure" id="weekly-requirements" {% if requirements_open %}open{% endif %}>
-<summary>Weekly requirements <span class="summary-stat">{{ weekly_blocks|length }} staffing block{{ weekly_blocks|length|pluralize }} applied</span></summary>
-<p>Requirements for this week only. Overlapping blocks add to the number of employees needed.</p>
-{% if can_edit %}<details {% if requirements_open %}open{% endif %}><summary>{% if coverage_form.instance.pk %}Edit weekly block{% else %}Add weekly block{% endif %}</summary><form method="post" class="stack-form compact-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}{% if coverage_form.instance.pk %}<input type="hidden" name="slot_id" value="{{ coverage_form.instance.pk }}">{% endif %}{{ coverage_form.as_p }}<div class="inline-actions"><button class="button" name="action" value="coverage_save">Save Weekly Block</button>{% if coverage_form.instance.pk %}<a href="?week_start={{ selected_week|date:'Y-m-d' }}#weekly-requirements">Cancel edit</a>{% endif %}</div></form></details>{% endif %}
-{% include 'scheduling/staffing_blocks.html' with blocks=weekly_blocks group_id='requirements' initial_day=coverage_form.instance.day edit_param='edit_slot' delete_action='coverage_delete' id_field='slot_id' %}
+<section class="panel section-gap">
+    <h2>Draft shifts</h2>
+    {% if can_edit %}
+    <div class="builder-actions" aria-label="Draft actions">
+        <button class="button" form="draft-form" name="action" value="save" id="save-draft" disabled>Save Draft</button>
+        <form method="post">
+            {% csrf_token %}
+            {% include 'scheduling/week_fields.html' %}
+            <button class="button" name="action" value="generate">Generate Draft</button>
+        </form>
+        <form method="post" id="clear-day-form">
+            {% csrf_token %}
+            {% include 'scheduling/week_fields.html' %}
+            <input type="hidden" name="day" id="clear-day-value" value="monday">
+            <input type="hidden" name="preview_shifts" id="clear-day-preview">
+            <button class="button secondary" name="action" value="clear_day" id="clear-day"
+                aria-describedby="clear-day-description" disabled>Clear Chosen Day</button>
+        </form>
+        <form method="post" id="clear-schedule-form">
+            {% csrf_token %}
+            {% include 'scheduling/week_fields.html' %}
+            <button class="button secondary" name="action" value="clear_schedule"
+                aria-describedby="clear-schedule-description">Clear Schedule</button>
+        </form>
+    </div>
+    <p class="muted" id="clear-day-description">Clear removes saved draft shifts on the selected day; requirements and
+        published shifts are retained.</p>
+    <p class="muted" id="clear-schedule-description">Clear Schedule removes all saved draft shifts and unsaved preview
+        edits for the week of {{ selected_week }}. Staffing requirements and the published schedule are retained.</p>
+    <p class="muted">Generation fills whole staffing shifts, preserving saved work and adding at most one shift per
+        employee per day. Save edits before generating. Clear Chosen Day removes that day's saved and preview shifts
+        while retaining unsaved edits on other days.</p>
+    <form method="post" id="draft-form">
+        {% csrf_token %}
+        {% include 'scheduling/week_fields.html' %}
+        <input type="hidden" name="shifts" id="shift-payload">
+        <section id="visual-editor" hidden aria-label="Visual schedule editor">
+            <div class="editor-tabs" role="tablist" aria-label="Select a scheduling day"></div>
+            <p id="draft-state" role="status" aria-live="polite"></p>
+            <details class="editor-help">
+                <summary>Editor controls and scheduling rules</summary>
+                <p>Dragging and keyboard adjustments snap shift times to 15-minute increments. Arrow keys move a focused
+                    bar; Shift adjusts its end, Alt its start. Edited shifts last at least 15 minutes, with starts from
+                    12:15 AM through midnight ending the selected day.</p>
+                <p>Existing saved times are retained until you adjust a shift. Manual exceptions to availability,
+                    approved time off, overlaps, and maximum weekly hours require a reason and count toward saved
+                    staffing coverage. Automatic generation enforces all these restrictions. Position qualifications and
+                    valid times remain required.</p>
+            </details>
+            <div class="editor-layout">
+                <section id="day-timeline" role="tabpanel" tabindex="0">
+                </section>
+                <aside id="constraint-panel" class="constraint-panel" aria-label="Employee constraints and requests">
+                </aside>
+            </div>
+        </section>
+        <noscript>
+            <p>Enable JavaScript to use the visual schedule editor.</p>
+        </noscript>
+    </form>
+    {% endif %}
+</section>
+<details class="panel section-gap builder-disclosure" id="weekly-requirements"
+    {% if requirements_open %}open{% endif %}>
+    <summary>Weekly requirements <span class="summary-stat">
+        {{ weekly_blocks|length }} staffing block{{ weekly_blocks|length|pluralize }} applied
+    </span></summary>
+    <p>Requirements for this week only. Overlapping blocks add to the number of employees needed.</p>
+    {% if can_edit %}
+    <details {% if requirements_open %}open{% endif %}>
+        <summary>{% if coverage_form.instance.pk %}Edit weekly block{% else %}Add weekly block{% endif %}</summary>
+        <form method="post" class="stack-form compact-form">
+            {% csrf_token %}
+            {% include 'scheduling/week_fields.html' %}
+            {% if coverage_form.instance.pk %}
+            <input type="hidden" name="slot_id" value="{{ coverage_form.instance.pk }}">
+            {% endif %}
+            {{ coverage_form.as_p }}
+            <div class="inline-actions">
+                <button class="button" name="action" value="coverage_save">Save Weekly Block</button>
+                {% if coverage_form.instance.pk %}
+                <a href="?week_start={{ selected_week|date:'Y-m-d' }}#weekly-requirements">Cancel edit</a>
+                {% endif %}
+            </div>
+        </form>
+    </details>
+    {% endif %}
+    {% include 'scheduling/staffing_blocks.html' with blocks=weekly_blocks group_id='requirements' initial_day=coverage_form.instance.day edit_param='edit_slot' delete_action='coverage_delete' id_field='slot_id' %}
 </details>
-
 {% if can_edit %}
 <details class="panel section-gap builder-disclosure" id="staffing-template" {% if template_open %}open{% endif %}>
-<summary>Reusable staffing template <span class="summary-stat">{{ template_blocks|length }} block{{ template_blocks|length|pluralize }} configured</span></summary>
-<p>Configure the usual staffing for each weekday, then apply it to a week. Changes here take effect when you apply the template. Manager coverage requires an Assistant Manager or General Manager.</p>
-<details {% if template_open %}open{% endif %}><summary>{% if template_form.instance.pk %}Edit template block{% else %}Add template block{% endif %}</summary><form method="post" class="stack-form compact-form">{% csrf_token %}{% include 'scheduling/week_fields.html' %}{% if template_form.instance.pk %}<input type="hidden" name="block_id" value="{{ template_form.instance.pk }}">{% endif %}{{ template_form.as_p }}<div class="inline-actions"><button class="button" name="action" value="template_save">Save Template Block</button>{% if template_form.instance.pk %}<a href="?week_start={{ selected_week|date:'Y-m-d' }}#staffing-template">Cancel edit</a>{% endif %}</div></form></details>
-{% include 'scheduling/staffing_blocks.html' with blocks=template_blocks group_id='template' initial_day=template_form.instance.day edit_param='edit_block' delete_action='template_delete' id_field='block_id' %}
-<form method="post" class="section-gap">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<p>Applying replaces this week's staffing requirements. All scheduled shifts are retained.</p><button class="button" name="action" value="template_apply">Apply Template to This Week</button></form>
+    <summary>Reusable staffing template <span class="summary-stat">
+        {{ template_blocks|length }} block{{ template_blocks|length|pluralize }} configured
+    </span></summary>
+    <p>Configure the usual staffing for each weekday, then apply it to a week. Changes here take effect when you apply
+        the template. Manager coverage requires an Assistant Manager or General Manager.</p>
+    <details {% if template_open %}open{% endif %}>
+        <summary>{% if template_form.instance.pk %}Edit template block{% else %}Add template block{% endif %}</summary>
+        <form method="post" class="stack-form compact-form">
+            {% csrf_token %}
+            {% include 'scheduling/week_fields.html' %}
+            {% if template_form.instance.pk %}
+            <input type="hidden" name="block_id" value="{{ template_form.instance.pk }}">
+            {% endif %}
+            {{ template_form.as_p }}
+            <div class="inline-actions">
+                <button class="button" name="action" value="template_save">Save Template Block</button>
+                {% if template_form.instance.pk %}
+                <a href="?week_start={{ selected_week|date:'Y-m-d' }}#staffing-template">Cancel edit</a>
+                {% endif %}
+            </div>
+        </form>
+    </details>
+    {% include 'scheduling/staffing_blocks.html' with blocks=template_blocks group_id='template' initial_day=template_form.instance.day edit_param='edit_block' delete_action='template_delete' id_field='block_id' %}
+    <form method="post" class="section-gap">
+        {% csrf_token %}
+        {% include 'scheduling/week_fields.html' %}
+        <p>Applying replaces this week's staffing requirements. All scheduled shifts are retained.</p>
+        <button class="button" name="action" value="template_apply">Apply Template to This Week</button>
+    </form>
 </details>
 {% endif %}
-
 <details class="panel section-gap builder-disclosure" id="weekly-hours">
-<summary>Weekly hours <span class="summary-stat" id="hours-summary">{{ below_target_count }} below target · {{ over_maximum_count }} over maximum</span></summary><p id="weekly-hours-state">Saved draft totals</p><div class="table-scroll"><table class="table"><thead><tr><th>Employee</th><th>Assigned</th><th>Requested</th><th>Minimum / target / maximum</th></tr></thead><tbody>{% for row in hour_rows %}<tr><td>{{ row.employee.display_name }}</td><td data-weekly-employee="{{ row.employee.pk }}">{{ row.hours|floatformat:2 }}</td><td>{{ row.employee.requested_hours }}</td><td>{{ row.employee.minimum_hours }} / {{ row.employee.target_hours }} / {{ row.employee.maximum_hours }}</td></tr>{% empty %}<tr><td colspan="4">Save a draft to see totals.</td></tr>{% endfor %}</tbody></table></div></details>
-
-{% if can_edit %}<section class="panel section-gap publish-panel"><div><h2>Publish schedule</h2><p>Review coverage and weekly hours, then share the saved draft with employees.</p></div><form method="post">{% csrf_token %}{% include 'scheduling/week_fields.html' %}<button class="button" name="action" value="publish">Publish Saved Draft</button></form></section>{% endif %}
+    <summary>Weekly hours <span class="summary-stat" id="hours-summary">
+        {{ below_target_count }} below target · {{ over_maximum_count }} over maximum
+    </span></summary>
+    <p id="weekly-hours-state">Saved draft totals</p>
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Assigned</th>
+                    <th>Requested</th>
+                    <th>Minimum / target / maximum</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in hour_rows %}
+                <tr>
+                    <td>{{ row.employee.display_name }}</td>
+                    <td data-weekly-employee="{{ row.employee.pk }}">{{ row.hours|floatformat:2 }}</td>
+                    <td>{{ row.employee.requested_hours }}</td>
+                    <td>
+                        {{ row.employee.minimum_hours }} / {{ row.employee.target_hours }} / {{ row.employee.maximum_hours }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">Save a draft to see totals.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
+{% if can_edit %}
+<section class="panel section-gap publish-panel">
+    <div>
+        <h2>Publish schedule</h2>
+        <p>Review coverage and weekly hours, then share the saved draft with employees.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {% include 'scheduling/week_fields.html' %}
+        <button class="button" name="action" value="publish">Publish Saved Draft</button>
+    </form>
+</section>
+{% endif %}
 <script src="{% static 'scheduling/builder.js' %}?v=20261024-layout-1" defer></script>
-{% if can_edit %}{{ editor_data|json_script:'schedule-editor-data' }}<script src="{% static 'scheduling/editor-model.js' %}?v=20261024-overrides-1" defer></script><script src="{% static 'scheduling/editor.js' %}?v=20261025-coverage-gaps-1" defer></script>{% endif %}
+{% if can_edit %}
+{{ editor_data|json_script:'schedule-editor-data' }}
+<script src="{% static 'scheduling/editor-model.js' %}?v=20261024-overrides-1" defer></script>
+<script src="{% static 'scheduling/editor.js' %}?v=20261026-timeline-controls-1" defer></script>
+{% endif %}
 {% endblock %}

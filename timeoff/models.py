@@ -51,14 +51,20 @@ class TimeOffRequest(models.Model):
         if not self.date_requested:
             return
         if self._state.adding and self.date_requested < timezone.localdate():
-            raise ValidationError({"date_requested": "Request-off dates must be today or later."})
+            raise ValidationError(
+                {"date_requested": "Request-off dates must be today or later."}
+            )
         self.end_date = self.end_date or self.date_requested
         if self.end_date < self.date_requested:
-            raise ValidationError({"end_date": "End date must be on or after the start date."})
+            raise ValidationError(
+                {"end_date": "End date must be on or after the start date."}
+            )
         if self.full_day:
             self.start_time = self.end_time = None
         elif not valid_interval(self.start_time, self.end_time):
-            raise ValidationError("Partial days require a start time earlier than the end time.")
+            raise ValidationError(
+                "Partial days require a start time earlier than the end time."
+            )
         if not self.employee_id or self.status == "denied":
             return
         others = TimeOffRequest.objects.filter(
@@ -69,15 +75,28 @@ class TimeOffRequest(models.Model):
         for other in others:
             if (other.end_date or other.date_requested) < self.date_requested:
                 continue
-            if self.full_day or other.full_day or intervals_overlap(self.start_time, self.end_time, other.start_time, other.end_time):
-                raise ValidationError({"date_requested": "You already have an active request overlapping these dates and times."})
+            if (
+                self.full_day
+                or other.full_day
+                or intervals_overlap(
+                    self.start_time, self.end_time, other.start_time, other.end_time
+                )
+            ):
+                raise ValidationError(
+                    {
+                        "date_requested": "You already have an active request overlapping these dates and times."
+                    }
+                )
 
     # Check whether this request conflicts with a dated shift interval.
     # Inputs: self: request with valid dates/times; shift_date: date; start/end: shift datetime.time boundaries.
     # Output: Returns a boolean for inclusive date overlap and full-day or clock-time overlap; does not filter request status.
     def conflicts_with(self, shift_date, start, end):
-        return self.date_requested <= shift_date <= (self.end_date or self.date_requested) and (
-            self.full_day or intervals_overlap(self.start_time, self.end_time, start, end)
+        return self.date_requested <= shift_date <= (
+            self.end_date or self.date_requested
+        ) and (
+            self.full_day
+            or intervals_overlap(self.start_time, self.end_time, start, end)
         )
 
     # Describe the request date range and recurring daily time period.

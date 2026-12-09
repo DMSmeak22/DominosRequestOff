@@ -6,28 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('timeoff', '0001_initial'),
+        ("timeoff", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='timeoffrequest',
-            name='end_date',
+            model_name="timeoffrequest",
+            name="end_date",
             field=models.DateField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='timeoffrequest',
-            name='end_time',
+            model_name="timeoffrequest",
+            name="end_time",
             field=models.TimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='timeoffrequest',
-            name='full_day',
+            model_name="timeoffrequest",
+            name="full_day",
             field=models.BooleanField(default=True),
         ),
         migrations.AddField(
-            model_name='timeoffrequest',
-            name='start_time',
+            model_name="timeoffrequest",
+            name="start_time",
             field=models.TimeField(blank=True, null=True),
         ),
     ]

@@ -15,14 +15,42 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='EmployeeProfile',
+            name="EmployeeProfile",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('employee_id', models.CharField(max_length=20, unique=True)),
-                ('role', models.CharField(choices=[('insider', 'Insider'), ('driver', 'Driver'), ('gen_man', 'General Manager')], default='insider', max_length=20)),
-                ('phone_number', models.CharField(blank=True, max_length=15, null=True)),
-                ('first_login_completed', models.BooleanField(default=False)),
-                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("employee_id", models.CharField(max_length=20, unique=True)),
+                (
+                    "role",
+                    models.CharField(
+                        choices=[
+                            ("insider", "Insider"),
+                            ("driver", "Driver"),
+                            ("gen_man", "General Manager"),
+                        ],
+                        default="insider",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "phone_number",
+                    models.CharField(blank=True, max_length=15, null=True),
+                ),
+                ("first_login_completed", models.BooleanField(default=False)),
+                (
+                    "user",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

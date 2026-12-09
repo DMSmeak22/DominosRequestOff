@@ -7,28 +7,36 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0010_remove_district_manager'),
+        ("accounts", "0010_remove_district_manager"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='employeeprofile',
-            name='maximum_hours',
-            field=models.PositiveSmallIntegerField(default=40, validators=[django.core.validators.MaxValueValidator(168)]),
+            model_name="employeeprofile",
+            name="maximum_hours",
+            field=models.PositiveSmallIntegerField(
+                default=40, validators=[django.core.validators.MaxValueValidator(168)]
+            ),
         ),
         migrations.AddField(
-            model_name='employeeprofile',
-            name='minimum_hours',
-            field=models.PositiveSmallIntegerField(default=0, validators=[django.core.validators.MaxValueValidator(168)]),
+            model_name="employeeprofile",
+            name="minimum_hours",
+            field=models.PositiveSmallIntegerField(
+                default=0, validators=[django.core.validators.MaxValueValidator(168)]
+            ),
         ),
         migrations.AddField(
-            model_name='employeeprofile',
-            name='requested_hours',
-            field=models.PositiveSmallIntegerField(default=20, validators=[django.core.validators.MaxValueValidator(168)]),
+            model_name="employeeprofile",
+            name="requested_hours",
+            field=models.PositiveSmallIntegerField(
+                default=20, validators=[django.core.validators.MaxValueValidator(168)]
+            ),
         ),
         migrations.AddField(
-            model_name='employeeprofile',
-            name='target_hours',
-            field=models.PositiveSmallIntegerField(default=20, validators=[django.core.validators.MaxValueValidator(168)]),
+            model_name="employeeprofile",
+            name="target_hours",
+            field=models.PositiveSmallIntegerField(
+                default=20, validators=[django.core.validators.MaxValueValidator(168)]
+            ),
         ),
     ]

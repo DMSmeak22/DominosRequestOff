@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('timeoff', '0003_preserve_single_day_requests'),
+        ("timeoff", "0003_preserve_single_day_requests"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='timeoffrequest',
-            name='denial_reason',
+            model_name="timeoffrequest",
+            name="denial_reason",
             field=models.TextField(blank=True, max_length=2000),
         ),
     ]

@@ -9,34 +9,57 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0011_employeeprofile_maximum_hours_and_more'),
+        ("accounts", "0011_employeeprofile_maximum_hours_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='employeeprofile',
-            name='archived_name',
+            model_name="employeeprofile",
+            name="archived_name",
             field=models.CharField(blank=True, max_length=300),
         ),
         migrations.AddField(
-            model_name='employeeprofile',
-            name='clock_employee_id',
-            field=models.CharField(blank=True, max_length=4, validators=[django.core.validators.RegexValidator('\\A[0-9]{4}\\Z', 'Enter exactly four digits.')]),
+            model_name="employeeprofile",
+            name="clock_employee_id",
+            field=models.CharField(
+                blank=True,
+                max_length=4,
+                validators=[
+                    django.core.validators.RegexValidator(
+                        "\\A[0-9]{4}\\Z", "Enter exactly four digits."
+                    )
+                ],
+            ),
         ),
         migrations.AddField(
-            model_name='employeeprofile',
-            name='clock_pin_hash',
+            model_name="employeeprofile",
+            name="clock_pin_hash",
             field=models.CharField(blank=True, editable=False, max_length=128),
         ),
         migrations.AlterField(
-            model_name='employeeprofile',
-            name='role',
-            field=models.CharField(choices=[('insider', 'Insider'), ('driver', 'Driver'), ('shift_lead', 'Shift Lead'), ('assistant_man', 'Assistant Manager'), ('gen_man', 'General Manager')], default='insider', max_length=20),
+            model_name="employeeprofile",
+            name="role",
+            field=models.CharField(
+                choices=[
+                    ("insider", "Insider"),
+                    ("driver", "Driver"),
+                    ("shift_lead", "Shift Lead"),
+                    ("assistant_man", "Assistant Manager"),
+                    ("gen_man", "General Manager"),
+                ],
+                default="insider",
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
-            model_name='employeeprofile',
-            name='user',
-            field=models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL),
+            model_name="employeeprofile",
+            name="user",
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
     ]

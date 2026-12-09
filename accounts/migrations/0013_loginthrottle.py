@@ -6,19 +6,28 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0012_employeeprofile_archived_name_and_more'),
+        ("accounts", "0012_employeeprofile_archived_name_and_more"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='LoginThrottle',
+            name="LoginThrottle",
             fields=[
-                ('key', models.CharField(max_length=64, primary_key=True, serialize=False)),
-                ('scope', models.CharField(choices=[('account', 'Account'), ('source', 'Source')], max_length=7)),
-                ('failed_attempts', models.PositiveIntegerField(default=0)),
-                ('window_started_at', models.DateTimeField(blank=True, null=True)),
-                ('locked_until', models.DateTimeField(blank=True, null=True)),
-                ('updated_at', models.DateTimeField()),
+                (
+                    "key",
+                    models.CharField(max_length=64, primary_key=True, serialize=False),
+                ),
+                (
+                    "scope",
+                    models.CharField(
+                        choices=[("account", "Account"), ("source", "Source")],
+                        max_length=7,
+                    ),
+                ),
+                ("failed_attempts", models.PositiveIntegerField(default=0)),
+                ("window_started_at", models.DateTimeField(blank=True, null=True)),
+                ("locked_until", models.DateTimeField(blank=True, null=True)),
+                ("updated_at", models.DateTimeField()),
             ],
         ),
     ]

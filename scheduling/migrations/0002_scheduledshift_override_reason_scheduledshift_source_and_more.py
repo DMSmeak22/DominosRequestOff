@@ -8,69 +8,157 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0011_employeeprofile_maximum_hours_and_more'),
-        ('scheduling', '0001_initial'),
+        ("accounts", "0011_employeeprofile_maximum_hours_and_more"),
+        ("scheduling", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='scheduledshift',
-            name='override_reason',
+            model_name="scheduledshift",
+            name="override_reason",
             field=models.CharField(blank=True, max_length=300),
         ),
         migrations.AddField(
-            model_name='scheduledshift',
-            name='source',
-            field=models.CharField(choices=[('manual', 'Manual'), ('generated', 'Generated')], default='manual', max_length=10),
+            model_name="scheduledshift",
+            name="source",
+            field=models.CharField(
+                choices=[("manual", "Manual"), ("generated", "Generated")],
+                default="manual",
+                max_length=10,
+            ),
         ),
         migrations.AddField(
-            model_name='weeklyschedule',
-            name='published_at',
+            model_name="weeklyschedule",
+            name="published_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='weeklyschedule',
-            name='published_revision',
+            model_name="weeklyschedule",
+            name="published_revision",
             field=models.PositiveIntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='weeklyschedule',
-            name='revision',
+            model_name="weeklyschedule",
+            name="revision",
             field=models.PositiveIntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='weeklyschedule',
-            name='updated_at',
+            model_name="weeklyschedule",
+            name="updated_at",
             field=models.DateTimeField(auto_now=True),
         ),
         migrations.CreateModel(
-            name='CoverageSlot',
+            name="CoverageSlot",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('day', models.CharField(choices=[('monday', 'Monday'), ('tuesday', 'Tuesday'), ('wednesday', 'Wednesday'), ('thursday', 'Thursday'), ('friday', 'Friday'), ('saturday', 'Saturday'), ('sunday', 'Sunday')], max_length=20)),
-                ('start_time', models.TimeField()),
-                ('end_time', models.TimeField()),
-                ('role', models.CharField(choices=[('insider', 'Insiders'), ('driver', 'Drivers'), ('manager', 'Managers')], max_length=10)),
-                ('required_count', models.PositiveSmallIntegerField(default=1, validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(100)])),
-                ('schedule', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='coverage_slots', to='scheduling.weeklyschedule')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "day",
+                    models.CharField(
+                        choices=[
+                            ("monday", "Monday"),
+                            ("tuesday", "Tuesday"),
+                            ("wednesday", "Wednesday"),
+                            ("thursday", "Thursday"),
+                            ("friday", "Friday"),
+                            ("saturday", "Saturday"),
+                            ("sunday", "Sunday"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("start_time", models.TimeField()),
+                ("end_time", models.TimeField()),
+                (
+                    "role",
+                    models.CharField(
+                        choices=[
+                            ("insider", "Insiders"),
+                            ("driver", "Drivers"),
+                            ("manager", "Managers"),
+                        ],
+                        max_length=10,
+                    ),
+                ),
+                (
+                    "required_count",
+                    models.PositiveSmallIntegerField(
+                        default=1,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(100),
+                        ],
+                    ),
+                ),
+                (
+                    "schedule",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="coverage_slots",
+                        to="scheduling.weeklyschedule",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['day', 'start_time', 'role', 'pk'],
+                "ordering": ["day", "start_time", "role", "pk"],
             },
         ),
         migrations.CreateModel(
-            name='PublishedShift',
+            name="PublishedShift",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('day', models.CharField(choices=[('monday', 'Monday'), ('tuesday', 'Tuesday'), ('wednesday', 'Wednesday'), ('thursday', 'Thursday'), ('friday', 'Friday'), ('saturday', 'Saturday'), ('sunday', 'Sunday')], max_length=20)),
-                ('start_time', models.TimeField()),
-                ('end_time', models.TimeField()),
-                ('role', models.CharField(max_length=20)),
-                ('employee', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='published_shifts', to='accounts.employeeprofile')),
-                ('schedule', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='published_shifts', to='scheduling.weeklyschedule')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "day",
+                    models.CharField(
+                        choices=[
+                            ("monday", "Monday"),
+                            ("tuesday", "Tuesday"),
+                            ("wednesday", "Wednesday"),
+                            ("thursday", "Thursday"),
+                            ("friday", "Friday"),
+                            ("saturday", "Saturday"),
+                            ("sunday", "Sunday"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("start_time", models.TimeField()),
+                ("end_time", models.TimeField()),
+                ("role", models.CharField(max_length=20)),
+                (
+                    "employee",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="published_shifts",
+                        to="accounts.employeeprofile",
+                    ),
+                ),
+                (
+                    "schedule",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="published_shifts",
+                        to="scheduling.weeklyschedule",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['schedule__week_start', 'day', 'start_time'],
+                "ordering": ["schedule__week_start", "day", "start_time"],
             },
         ),
     ]

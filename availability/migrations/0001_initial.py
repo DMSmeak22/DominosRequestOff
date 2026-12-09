@@ -16,12 +16,40 @@ class Migration(migrations.Migration):
                 migrations.CreateModel(
                     name="Availability",
                     fields=[
-                        ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
-                        ("day", models.CharField(choices=[("monday", "Monday"), ("tuesday", "Tuesday"), ("wednesday", "Wednesday"), ("thursday", "Thursday"), ("friday", "Friday"), ("saturday", "Saturday"), ("sunday", "Sunday")], max_length=20)),
+                        (
+                            "id",
+                            models.BigAutoField(
+                                auto_created=True,
+                                primary_key=True,
+                                serialize=False,
+                                verbose_name="ID",
+                            ),
+                        ),
+                        (
+                            "day",
+                            models.CharField(
+                                choices=[
+                                    ("monday", "Monday"),
+                                    ("tuesday", "Tuesday"),
+                                    ("wednesday", "Wednesday"),
+                                    ("thursday", "Thursday"),
+                                    ("friday", "Friday"),
+                                    ("saturday", "Saturday"),
+                                    ("sunday", "Sunday"),
+                                ],
+                                max_length=20,
+                            ),
+                        ),
                         ("is_available", models.BooleanField(default=False)),
                         ("start_time", models.TimeField(blank=True, null=True)),
                         ("end_time", models.TimeField(blank=True, null=True)),
-                        ("employee", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="accounts.employeeprofile")),
+                        (
+                            "employee",
+                            models.ForeignKey(
+                                on_delete=django.db.models.deletion.CASCADE,
+                                to="accounts.employeeprofile",
+                            ),
+                        ),
                     ],
                     options={
                         "db_table": "accounts_availability",

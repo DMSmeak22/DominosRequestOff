@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0003_availability'),
+        ("accounts", "0003_availability"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='availability',
-            name='is_available',
+            model_name="availability",
+            name="is_available",
             field=models.BooleanField(default=False),
         ),
     ]

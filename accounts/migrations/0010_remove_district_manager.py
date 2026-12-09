@@ -12,7 +12,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(move_district_managers_to_assistant, migrations.RunPython.noop),
+        migrations.RunPython(
+            move_district_managers_to_assistant, migrations.RunPython.noop
+        ),
         migrations.AlterField(
             model_name="employeeprofile",
             name="role",

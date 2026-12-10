@@ -1,3 +1,4 @@
+// Copyright © 2026 Dylan Smeak. See LICENSE.txt for permitted use.
 // Initialize the shared clock and shift-validation model.
 // Inputs: root: globalThis; no DOM is required; CommonJS module.exports is used when available.
 // Output: Exports model constants and functions through module.exports or root.ScheduleEditorModel.

@@ -1,3 +1,4 @@
+// Copyright © 2026 Dylan Smeak. See LICENSE.txt for permitted use.
 // Initialize the interactive draft editor when its model and JSON data are present.
 // Inputs: No arguments; requires ScheduleEditorModel, schedule-editor-data JSON, and builder DOM controls.
 // Output: Returns undefined; renders controls and registers handlers that edit the local draft and submit serialized data.

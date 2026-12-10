@@ -4,6 +4,12 @@ Django capstone application for employee availability, time-off review, reusable
 
 Use [USER_DOCUMENTATION.md](docs/USER_DOCUMENTATION.md) for website instructions and account support, and [IT_DOCUMENTATION.md](docs/IT_DOCUMENTATION.md) for setup, recovery, troubleshooting, and maintenance.
 
+## License and permitted use
+
+Dylan Smeak developed this application for his CMSCI 475 capstone at Mount St. Mary’s University. The University, his instructor, and his designated project client may copy, install, run, and demonstrate the project free of charge for capstone review, testing, and evaluation.
+
+Scheduling actual employees, including a live pilot at one store, requires a separate written agreement with Dylan before use. The agreement identifies the authorized stores and specifies any fees for hosting the application. See [LICENSE.txt](LICENSE.txt) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Local setup
 
 Use Python 3.12 or newer (required by Django 6.0) and PowerShell from the repository root:

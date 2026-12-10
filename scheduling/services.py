@@ -1,3 +1,4 @@
+# Copyright © 2026 Dylan Smeak. See LICENSE.txt for permitted use.
 from collections import Counter
 from datetime import time
 from decimal import Decimal

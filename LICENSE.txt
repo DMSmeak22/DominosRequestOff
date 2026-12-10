@@ -1,0 +1,27 @@
+Copyright © 2026 Dylan Smeak.
+
+I developed this application for my CMSCI 475 capstone at Mount St. Mary’s
+University. These terms cover my original code and documentation.
+
+Mount St. Mary’s University, my instructor, and my designated project client
+may copy, install, run, and demonstrate the project free of charge for
+capstone review, testing, and evaluation.
+
+Using the application to schedule actual employees, including a live pilot at
+one store, requires a separate written agreement with me before that use
+begins. The agreement will identify the authorized stores and specify the
+price, if any, for hosting the application. The written agreement is required
+regardless of who hosts it.
+
+Authorized copies of my original code and documentation must retain my
+copyright notice. Giving credit alone does not authorize operational use.
+
+I reserve all other rights in my original contributions, subject to applicable
+law, existing agreements, previously granted rights, and GitHub’s terms for
+public repositories.
+
+Third-party software, data, and Domino’s branding remain subject to their
+respective owners’ rights and applicable terms. See THIRD_PARTY_NOTICES.md.
+
+For licensing inquiries, visit my GitHub profile at
+https://github.com/DMSmeak22

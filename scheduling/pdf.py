@@ -1,3 +1,4 @@
+# Copyright © 2026 Dylan Smeak. See LICENSE.txt for permitted use.
 """Published schedule export: no draft data or account credentials are accepted."""
 
 from datetime import timedelta
